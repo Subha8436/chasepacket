@@ -1,0 +1,23 @@
+{
+  "name": "chasepacket",
+  "version": "1.0.0",
+  "description": "Zero-login client onboarding, document collection, sign-off, and automated chasing SaaS.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "client-onboarding",
+    "document-collection",
+    "saas",
+    "b2b",
+    "zero-login-portal"
+  ],
+  "license": "MIT"
+}
