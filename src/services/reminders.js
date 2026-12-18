@@ -1,6 +1,7 @@
 import { newId } from '../db/database.js';
 import { PLAN_LIMITS } from '../config.js';
 import { trackEvent } from './analytics.js';
+import { sendTransactionalEmail } from './mailer.js';
 
 let isProcessingQueue = false;
 
@@ -48,64 +49,47 @@ export function buildReminderContent({ workspace, client, packet, pendingItems, 
   return { subject, bodyPreview, portalUrl };
 }
 
-export async function dispatchPacketReminder({ db, config, packetId, triggeredBy = 'manual' }) {
-  const packet = db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packetId);
+export async function dispatchPacketReminder({ db, config, packetId, triggeredBy = 'manual', customSubject = '', customBody = '' }) {
+  const packet = await db.get(`SELECT * FROM packets WHERE id = ?`, [packetId]);
   if (!packet) throw Object.assign(new Error('Packet not found.'), { statusCode: 404 });
 
-  const workspace = db.prepare(`SELECT * FROM workspaces WHERE id = ?`).get(packet.workspace_id);
-  const client = db.prepare(`SELECT * FROM clients WHERE id = ?`).get(packet.client_id);
-  const pendingItems = db.prepare(`
-    SELECT * FROM packet_items
-    WHERE packet_id = ? AND status IN ('pending', 'needs_revision')
-    ORDER BY sort_order ASC
-  `).all(packet.id);
+  const workspace = await db.get(`SELECT * FROM workspaces WHERE id = ?`, [packet.workspace_id]);
+  const client = await db.get(`SELECT * FROM clients WHERE id = ?`, [packet.client_id]);
+  const pendingItems = await db.all(
+    `SELECT * FROM packet_items WHERE packet_id = ? AND status IN ('pending', 'needs_revision') ORDER BY sort_order ASC`,
+    [packet.id]
+  );
 
-  const { subject, bodyPreview } = buildReminderContent({
+  const built = buildReminderContent({
     workspace,
     client,
     packet,
     pendingItems,
     appBaseUrl: config.appBaseUrl
   });
+  const subject = customSubject || built.subject;
+  const bodyPreview = customBody || built.bodyPreview;
 
-  let deliveryStatus = 'logged_no_provider';
-  let channel = 'outbox_log';
-
-  if (config.resendApiKey) {
-    channel = 'email';
-    try {
-      const resp = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.resendApiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: config.fromEmail,
-          to: [client.email],
-          subject,
-          text: bodyPreview
-        })
-      });
-      deliveryStatus = resp.ok ? 'sent' : 'failed';
-    } catch {
-      deliveryStatus = 'failed';
-    }
-  }
+  const mailRes = await sendTransactionalEmail({
+    config,
+    to: client.email,
+    subject,
+    text: bodyPreview
+  });
 
   const nowIso = new Date().toISOString();
   const logId = newId('rem');
-  db.prepare(`
-    INSERT INTO reminder_logs (
+  await db.run(
+    `INSERT INTO reminder_logs (
       id, workspace_id, packet_id, channel, recipient_email, subject, body_preview, delivery_status, triggered_by, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(logId, packet.workspace_id, packet.id, channel, client.email, subject, bodyPreview, deliveryStatus, triggeredBy, nowIso);
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [logId, packet.workspace_id, packet.id, mailRes.channel, client.email, subject, bodyPreview, mailRes.deliveryStatus, triggeredBy, nowIso]
+  );
 
   const planRules = PLAN_LIMITS[workspace.plan] || PLAN_LIMITS.free;
   let nextReminderAt = null;
   if (planRules.allowAutoReminders) {
-    if (deliveryStatus === 'failed') {
-      // Retry in 1 hour on transient provider error instead of skipping cadence slot
+    if (mailRes.deliveryStatus === 'failed') {
       nextReminderAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     } else {
       let cadence = [3, 0, -3, -7];
@@ -117,16 +101,16 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
       nextReminderAt = computeNextReminderAt(packet.due_date, cadence);
     }
   }
-  db.prepare(`UPDATE packets SET next_reminder_at = ?, updated_at = ? WHERE id = ?`).run(nextReminderAt, nowIso, packet.id);
+  await db.run(`UPDATE packets SET next_reminder_at = ?, updated_at = ? WHERE id = ?`, [nextReminderAt, nowIso, packet.id]);
 
-  trackEvent(db, {
+  await trackEvent(db, {
     workspaceId: packet.workspace_id,
     packetId: packet.id,
     eventName: 'reminder_dispatched',
-    metadata: { triggeredBy, deliveryStatus }
+    metadata: { triggeredBy, deliveryStatus: mailRes.deliveryStatus, provider: mailRes.provider }
   });
 
-  return db.prepare(`SELECT * FROM reminder_logs WHERE id = ?`).get(logId);
+  return db.get(`SELECT * FROM reminder_logs WHERE id = ?`, [logId]);
 }
 
 export async function processDueReminders(db, config, { workspaceId = null } = {}) {
@@ -148,14 +132,14 @@ export async function processDueReminders(db, config, { workspaceId = null } = {
         )
     `;
     const duePackets = workspaceId
-      ? db.prepare(baseQuery).all(workspaceId, nowIso)
-      : db.prepare(baseQuery).all(nowIso);
+      ? await db.all(baseQuery, [workspaceId, nowIso])
+      : await db.all(baseQuery, [nowIso]);
 
     const results = [];
     for (const row of duePackets) {
       const planRules = PLAN_LIMITS[row.plan] || PLAN_LIMITS.free;
       if (!planRules.allowAutoReminders) {
-        db.prepare(`UPDATE packets SET next_reminder_at = NULL WHERE id = ?`).run(row.id);
+        await db.run(`UPDATE packets SET next_reminder_at = NULL WHERE id = ?`, [row.id]);
         continue;
       }
       const log = await dispatchPacketReminder({ db, config, packetId: row.id, triggeredBy: 'scheduler' });

@@ -1,19 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-12-18
+### Added
+- **Persistent Cloud Architecture:** Added `src/db/adapter.js` (`LocalSqliteAdapter` + `TursoHttpAdapter`) and `src/services/storage.js` (`local` + `db_blob` storage) so Render Free Tier restarts/redeploys retain all DB rows and uploaded files at ₹0 without a credit card.
+- **Real Transactional Email:** Added `src/services/mailer.js` supporting Resend, Brevo, and zero-dependency STARTTLS/TLS SMTP (`AUTH PLAIN`) with revision-request auto-notifications; verified live against Ethereal Email (`smtp.ethereal.email:587`).
+- **Monetization & Webhooks:** Added `src/services/billing.js` supporting Dodo Payments, Razorpay Subscriptions, and HMAC-signed Sandbox webhooks with idempotent `webhook_events` deduplication and `billing_transactions` reconciliation.
+- **Backup & Restore:** Added `scripts/backup.js` and `scripts/restore.js` with SHA-256 archive and per-blob integrity verification.
+- **Deployment & CI:** Added `render.yaml`, `Dockerfile`, and `.github/workflows/ci.yml`.
+- **SEO, Onboarding & Legal:** Added `/for/bookkeepers`, `/for/agencies`, `/compare/content-snare-alternative`, `/sitemap.xml`, `/robots.txt`, 1-click Sample Demo Packet (`POST /api/packets/demo`), and India DPDP Act 2023 / RBI / GST draft legal notices.
+
 ## [1.0.0] - 2026-12-18
-### Added
-- Built full-stack **ChasePacket** application (`src/server.js`, `src/routes/api.js`, `src/db/database.js`, `src/services/*`, `src/lib/*`).
-- Built responsive Landing Page (`/`, `public/landing.html`), Workspace Dashboard (`/app`, `public/app.html`), Zero-Login Client Portal (`/p/:token`, `public/portal.html`), and Documentation/Legal pages (`/docs`, `/privacy`, `/terms`).
-- Added automated test suite (`tests/chasepacket.test.js`) with 3 integration & security regression suites.
-
-### Security & Quality Fixes (Post-Audit)
-- Hardened `getClientIp` (`trustProxy` default `false`) and added global per-packet PIN rate limiting.
-- Added magic-byte file content inspection and orphaned upload cleanup on file replacement / packet deletion.
-- Locked `approved` items and `completed` packets from portal tampering; blocked `draft` portal access.
-- Fixed empty `FormData` file part handling on `expiring_doc` date-only updates, calendar date validation, and numeric `payment_amount_cents` validation.
-- Aligned frontend modals, custom template creation/deletion, and documentation with verified implementation.
-
-## [0.1.0] - 2026-12-18
-### Added
-- Completed market research across 10 B2B SaaS opportunities in `RESEARCH.md` with web citations and explicit facts vs assumptions.
-- Authored `PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `REVENUE_MODEL.md`, `MARKETING_PLAN.md`, `SECURITY_AUDIT.md`, and `PROJECT_STATUS.md`.
+- Built full-stack ChasePacket MVP, security audit fixes, and initial test suite.

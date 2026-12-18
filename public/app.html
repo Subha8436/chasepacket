@@ -83,7 +83,10 @@
             <strong>Quickstart Checklist</strong>
             <div class="small muted" id="onboarding-steps-text"></div>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-onboarding-create">Create First Packet</button>
+          <div class="flex-gap">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-load-demo">Load Sample Demo Packet</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-onboarding-create">Create First Packet</button>
+          </div>
         </div>
       </div>
 
@@ -164,7 +167,7 @@
 
       <div id="panel-analytics" class="hidden">
         <div id="analytics-grid" class="grid-4" style="margin-bottom: 20px;"></div>
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card">
             <h3 style="margin-top: 0;">Upcoming Expiring Documents</h3>
             <div id="expiring-list" class="small muted"></div>
@@ -172,6 +175,10 @@
           <div class="card">
             <h3 style="margin-top: 0;">Workspace Funnel Events</h3>
             <div id="events-list" class="small muted"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">Public &amp; Live Billing Actuals</h3>
+            <div id="public-funnel-list" class="small muted"></div>
           </div>
         </div>
       </div>
@@ -187,11 +194,14 @@
             </form>
           </div>
           <div class="card">
-            <h3 style="margin-top: 0;">Plan &amp; Billing Readiness</h3>
+            <h3 style="margin-top: 0;">Plan &amp; Billing Status</h3>
             <p class="small muted" id="plan-summary"></p>
-            <div class="alert alert-info small">
-              Live paid checkout requires owner-authorized Stripe / Razorpay payment links configured in deployment settings. Zero fake charges are processed here.
+            <div class="flex-gap" style="margin-bottom: 12px;">
+              <button type="button" class="btn btn-primary btn-sm checkout-btn" data-plan="solo">Upgrade to Solo ($29/mo)</button>
+              <button type="button" class="btn btn-secondary btn-sm checkout-btn" data-plan="studio">Studio ($59/mo)</button>
+              <button type="button" class="btn btn-secondary btn-sm checkout-btn" data-plan="firm">Firm ($119/mo)</button>
             </div>
+            <div id="billing-tx-list" class="small muted"></div>
           </div>
         </div>
         <div class="card" style="margin-top: 18px;">

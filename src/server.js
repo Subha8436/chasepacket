@@ -7,6 +7,7 @@ import { initDatabase } from './db/database.js';
 import { applySecurityHeaders, sendError, sendJson } from './lib/http.js';
 import { createApiHandler } from './routes/api.js';
 import { processDueReminders } from './services/reminders.js';
+import { getActiveEmailProvider } from './services/mailer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '../public');
@@ -16,7 +17,9 @@ const MIME_MAP = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
-  '.json': 'application/json; charset=utf-8'
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 function serveStaticFile(res, filePath, contentType, isHtml = false) {
@@ -38,9 +41,20 @@ function serveStaticFile(res, filePath, contentType, isHtml = false) {
   stream.pipe(res);
 }
 
-export function createAppServer(overrides = {}) {
+const ROUTE_MAP = {
+  '/': 'landing.html',
+  '/app': 'app.html',
+  '/docs': 'docs.html',
+  '/privacy': 'privacy.html',
+  '/terms': 'terms.html',
+  '/for/bookkeepers': 'seo-bookkeepers.html',
+  '/for/agencies': 'seo-agencies.html',
+  '/compare/content-snare-alternative': 'seo-compare-content-snare.html'
+};
+
+export async function createAppServer(overrides = {}) {
   const config = { ...loadConfig(overrides), allowDirectPlanSwitch: Boolean(overrides.allowDirectPlanSwitch) };
-  const db = initDatabase(config);
+  const db = await initDatabase(config);
   const handleApi = createApiHandler({ db, config });
   const startedAt = Date.now();
 
@@ -61,12 +75,14 @@ export function createAppServer(overrides = {}) {
 
     if (pathname === '/health') {
       try {
-        db.prepare('SELECT 1 as ok').get();
+        await db.get('SELECT 1 as ok');
         return sendJson(res, 200, {
           ok: true,
           service: 'chasepacket',
-          db: 'connected',
-          emailProvider: config.resendApiKey ? 'resend' : 'outbox_audit_mode',
+          db: db.driver,
+          storage: config.storageDriver,
+          emailProvider: getActiveEmailProvider(config),
+          billingMode: config.billingMode,
           uptimeSec: Math.round((Date.now() - startedAt) / 1000)
         });
       } catch (err) {
@@ -74,27 +90,34 @@ export function createAppServer(overrides = {}) {
       }
     }
 
+    if (pathname === '/sitemap.xml') {
+      const urls = ['/', '/docs', '/for/bookkeepers', '/for/agencies', '/compare/content-snare-alternative', '/privacy', '/terms'];
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+        .map((u) => `  <url><loc>${config.appBaseUrl}${u}</loc></url>`)
+        .join('\n')}\n</urlset>`;
+      res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+      res.end(xml);
+      return;
+    }
+
+    if (pathname === '/robots.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(`User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /p/\nDisallow: /api/\nSitemap: ${config.appBaseUrl}/sitemap.xml\n`);
+      return;
+    }
+
     if (pathname.startsWith('/api/')) {
       return handleApi(req, res, urlObj);
     }
 
-    if (pathname === '/') {
-      return serveStaticFile(res, path.join(PUBLIC_DIR, 'landing.html'), 'text/html; charset=utf-8', true);
+    if (ROUTE_MAP[pathname]) {
+      return serveStaticFile(res, path.join(PUBLIC_DIR, ROUTE_MAP[pathname]), 'text/html; charset=utf-8', true);
     }
-    if (pathname === '/app' || pathname.startsWith('/app/')) {
+    if (pathname.startsWith('/app/')) {
       return serveStaticFile(res, path.join(PUBLIC_DIR, 'app.html'), 'text/html; charset=utf-8', true);
     }
     if (pathname.startsWith('/p/')) {
       return serveStaticFile(res, path.join(PUBLIC_DIR, 'portal.html'), 'text/html; charset=utf-8', true);
-    }
-    if (pathname === '/docs') {
-      return serveStaticFile(res, path.join(PUBLIC_DIR, 'docs.html'), 'text/html; charset=utf-8', true);
-    }
-    if (pathname === '/privacy') {
-      return serveStaticFile(res, path.join(PUBLIC_DIR, 'privacy.html'), 'text/html; charset=utf-8', true);
-    }
-    if (pathname === '/terms') {
-      return serveStaticFile(res, path.join(PUBLIC_DIR, 'terms.html'), 'text/html; charset=utf-8', true);
     }
 
     const safeStaticRel = path.normalize(pathname).replace(/^([/\\]*\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
@@ -133,8 +156,8 @@ export function createAppServer(overrides = {}) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const { server, config } = createAppServer();
-  server.listen(config.port, config.host, () => {
-    console.log(`ChasePacket listening on http://${config.host}:${config.port}`);
+  const app = await createAppServer();
+  app.server.listen(app.config.port, app.config.host, () => {
+    console.log(`ChasePacket listening on http://${app.config.host}:${app.config.port} (db=${app.db.driver}, storage=${app.config.storageDriver})`);
   });
 }

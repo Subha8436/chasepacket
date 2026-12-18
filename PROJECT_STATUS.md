@@ -1,24 +1,20 @@
 # Project Status — ChasePacket
 
 **Last Updated:** 2026-12-18  
-**Active Operator:** Antigravity (Chief Builder) + Independent Security & QA Auditor subagent  
-**Latest Commit Target:** Full-stack v1.0 MVP + Independent Audit Fixes
+**Active Operator:** Antigravity (Chief Builder & Operating Agent)
 
-## Phase Progress
-- **Phase 1 — Opportunity Discovery:** DONE (`RESEARCH.md` — 10 opportunities scored, invoice reminder hypothesis evaluated and rejected as standalone).
-- **Phase 2 — Validation & Specs:** DONE (`PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `REVENUE_MODEL.md`, `MARKETING_PLAN.md`).
-- **Phase 3 — Product Development:** DONE — Full-stack Node.js v26 + `node:sqlite` + zero-dependency frontend/backend built and hardened.
-- **Phase 4 — Launch Preparation:** DONE — Landing page (`/`), workspace app (`/app`), zero-login portal (`/p/:token`), docs (`/docs`), draft privacy/terms, and funnel analytics ready.
-- **Phase 5–7 — Acquisition, Monetization & Optimization:** READY FOR OWNER LAUNCH AUTHORIZATION — Zero fabricated customers or revenue (`$0 MRR`, `0 paying customers`).
+## Phase Completion Summary
+- **Phase 1 (Repository Audit):** DONE — Verified Git state, identified ephemeral-storage, SMTP, billing, and SEO gaps.
+- **Phase 2 (Production Hardening & Backup/Restore):** DONE — Built `scripts/backup.js` & `scripts/restore.js` with SHA-256 verification; verified all security controls.
+- **Phase 3 (Persistent Storage Architecture):** DONE — Built `src/db/adapter.js` (local `node:sqlite` + remote Turso HTTP pipeline) and `src/services/storage.js` (`local` + `db_blob` persistence across PaaS restarts).
+- **Phase 4 (Deployment Readiness):** PARTIAL — Created `Dockerfile`, `render.yaml` Blueprint (`STORAGE_DRIVER=db_blob`), and `.github/workflows/ci.yml`; pushing to GitHub (`Subha8436/chasepacket`). **Blocker:** Connecting Render & Turso accounts requires owner browser OAuth/account creation.
+- **Phase 5 (Real Email Delivery):** DONE & VERIFIED — Built `src/services/mailer.js` (Resend, Brevo, and zero-dependency STARTTLS/TLS SMTP). Verified live delivery to Ethereal Email (`smtp.ethereal.email:587`, `delivery_status: 'sent'`). Production domain sending awaits owner's DNS + Brevo/Resend API key.
+- **Phase 6 (Monetization & Webhooks):** DONE & SANDBOX-TESTED — Built `src/services/billing.js` (Dodo Payments, Razorpay Subscriptions, HMAC Sandbox). Tested active, duplicate webhook, failed payment, cancelled, and expired lifecycle flows. Live billing awaits owner KYC/credentials.
+- **Phase 7 (Customer Readiness & Legal):** DONE — Updated `public/docs.html` (FAQ + ops guide), `public/privacy.html` (India DPDP Act 2023), `public/terms.html` (cancellation + RBI/GST notes), and added 1-click Sample Demo Packet in `/app`.
+- **Phase 8 (Organic Acquisition Assets):** DONE — Built `/for/bookkeepers`, `/for/agencies`, `/compare/content-snare-alternative`, `/sitemap.xml`, and `/robots.txt`.
+- **Phase 9 (Analytics):** DONE — Live funnel tracking (`landing_view`, `seo_page_view`, `cta_click`, `signup`, `workspace_activated`, `packet_created`, `portal_opened`, `item_submitted`, `packet_completed`, `checkout_started`) and strict `actualLiveMrrUsd` separation.
 
-## Verification Evidence
-- `npm test`: **3/3 test suites passing** (end-to-end SaaS workflows, security isolation, magic-byte upload checks, PIN brute-force protection, scheduler, disk cleanup).
-- Live server startup (`src/server.js`) verified via `curl` on `/health` and `/`.
-- Independent Security & QA Auditor subagent review completed; all High/Medium findings resolved and verified.
-
-## Owner Actions Required to Go Live Commercially
-1. Review and customize entity/jurisdiction details in `public/privacy.html` and `public/terms.html`.
-2. Deploy to a ₹0 Node 22.5+ cloud host (e.g., Render / Fly.io) or connect domain/tunnel (do not deploy/purchase paid domains without owner approval).
-3. Configure `RESEND_API_KEY` + `FROM_EMAIL` (Resend free tier) for outbound reminder emails.
-4. Connect owner's Stripe or Razorpay Checkout links/webhooks before accepting paid subscriptions.
-5. Approve outbound community posts / warm outreach drafts in `MARKETING_PLAN.md`.
+## Current Actual Metrics
+- **Public Production URL:** Pending owner Render/Turso account link
+- **Paying Customers:** `0`
+- **Actual Live MRR / Revenue:** `$0`

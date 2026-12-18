@@ -119,6 +119,7 @@ function switchTab(tabName) {
   });
   if (tabName === 'reminders') loadReminders();
   if (tabName === 'analytics') loadAnalytics();
+  if (tabName === 'settings') loadBillingStatus();
 }
 
 document.querySelectorAll('#dashboard-view .tab-btn[data-tab]').forEach((btn) => {
@@ -299,10 +300,61 @@ async function loadAnalytics() {
     document.getElementById('events-list').innerHTML = evEntries.length
       ? evEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('')
       : 'No workspace events yet.';
+
+    const pubEntries = Object.entries(analytics.publicFunnel || {});
+    const liveMrr = analytics.businessActuals?.actualLiveMrrUsd || 0;
+    const liveTx = analytics.businessActuals?.liveSucceededTransactions || 0;
+    document.getElementById('public-funnel-list').innerHTML =
+      `<div><strong>Actual Live MRR:</strong> $${liveMrr} (${liveTx} live tx)</div>` +
+      (pubEntries.length ? pubEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('') : '<div>No public visits yet.</div>');
   } catch (err) {
     showAlert(err.message);
   }
 }
+
+async function loadBillingStatus() {
+  try {
+    const data = await apiFetch('/api/billing/status');
+    const el = document.getElementById('billing-tx-list');
+    const header = `<div>Mode: <strong>${esc(data.billingMode)}</strong> &bull; Status: <strong>${esc(data.subscription_status || 'free')}</strong></div>`;
+    if (!data.transactions || data.transactions.length === 0) {
+      el.innerHTML = `${header}<div>No subscription transactions recorded yet.</div>`;
+      return;
+    }
+    el.innerHTML = header + data.transactions.map((t) =>
+      `<div>${esc(t.created_at.slice(0, 10))} &bull; ${esc(t.plan)} &bull; ${esc(t.status)} (${(t.amount_cents / 100).toFixed(2)} ${esc(t.currency)})${t.is_sandbox ? ' [SANDBOX]' : ''}</div>`
+    ).join('');
+  } catch (err) {
+    showAlert(err.message);
+  }
+}
+
+document.querySelectorAll('.checkout-btn').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    try {
+      const plan = btn.getAttribute('data-plan');
+      const res = await apiFetch('/api/billing/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ plan })
+      });
+      if (res.checkoutUrl) {
+        window.location.href = res.checkoutUrl;
+      }
+    } catch (err) {
+      showAlert(err.message);
+    }
+  });
+});
+
+document.getElementById('btn-load-demo').addEventListener('click', async () => {
+  try {
+    await apiFetch('/api/packets/demo', { method: 'POST', body: '{}' });
+    showAlert('Sample demo packet loaded! Click Review or Copy Portal Link to test.', 'success');
+    await refreshDashboardData();
+  } catch (err) {
+    showAlert(err.message);
+  }
+});
 
 function addChecklistRow(item = { title: '', instructions: '', item_type: 'file', required: true }) {
   const container = document.getElementById('cp-items-container');

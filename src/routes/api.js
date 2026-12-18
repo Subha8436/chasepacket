@@ -1,6 +1,4 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
 import { newId } from '../db/database.js';
 import { PLAN_LIMITS } from '../config.js';
 import {
@@ -8,6 +6,7 @@ import {
   getClientIp,
   readJsonBody,
   readMultipartBody,
+  readRawBody,
   sendError,
   sendJson
 } from '../lib/http.js';
@@ -28,7 +27,6 @@ import {
 import {
   createPacket,
   deletePacketFiles,
-  deleteStoredFileIfExists,
   deleteWorkspaceFiles,
   formatPacketDetail,
   getActivePacketCount,
@@ -36,6 +34,9 @@ import {
 } from '../services/packets.js';
 import { dispatchPacketReminder, processDueReminders } from '../services/reminders.js';
 import { ALLOWED_PUBLIC_EVENTS, getWorkspaceAnalytics, trackEvent } from '../services/analytics.js';
+import { readUploadedBlob, removeUploadedBlob, saveUploadedBlob } from '../services/storage.js';
+import { createCheckoutSession, processBillingWebhook } from '../services/billing.js';
+import { getActiveEmailProvider } from '../services/mailer.js';
 
 const SESSION_COOKIE = '__cp_session';
 
@@ -46,26 +47,27 @@ export function createApiHandler({ db, config }) {
   const portalSubmitLimiter = new SlidingRateLimiter({ windowMs: 5 * 60 * 1000, maxRequests: 60 });
   const publicTrackLimiter = new SlidingRateLimiter({ windowMs: 60 * 1000, maxRequests: 120 });
 
-  function getAuthContext(req) {
+  async function getAuthContext(req) {
     const cookies = parseCookies(req.headers.cookie || '');
     const rawToken = cookies[SESSION_COOKIE];
     if (!rawToken) return null;
 
     const tokenHash = sha256Hex(rawToken);
-    const row = db.prepare(`
-      SELECT s.id as session_id, s.csrf_token, s.expires_at,
-             u.id as user_id, u.email, u.full_name, u.role,
-             w.id as workspace_id, w.name as workspace_name, w.slug as workspace_slug,
-             w.plan, w.brand_color
-      FROM sessions s
-      JOIN users u ON u.id = s.user_id
-      JOIN workspaces w ON w.id = s.workspace_id
-      WHERE s.token_hash = ?
-    `).get(tokenHash);
+    const row = await db.get(
+      `SELECT s.id as session_id, s.csrf_token, s.expires_at,
+              u.id as user_id, u.email, u.full_name, u.role,
+              w.id as workspace_id, w.name as workspace_name, w.slug as workspace_slug,
+              w.plan, w.brand_color, w.subscription_status, w.subscription_provider, w.current_period_end
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       JOIN workspaces w ON w.id = s.workspace_id
+       WHERE s.token_hash = ?`,
+      [tokenHash]
+    );
 
     if (!row) return null;
     if (Date.parse(row.expires_at) <= Date.now()) {
-      db.prepare(`DELETE FROM sessions WHERE id = ?`).run(row.session_id);
+      await db.run(`DELETE FROM sessions WHERE id = ?`, [row.session_id]);
       return null;
     }
 
@@ -83,13 +85,16 @@ export function createApiHandler({ db, config }) {
         name: row.workspace_name,
         slug: row.workspace_slug,
         plan: row.plan,
-        brand_color: row.brand_color
+        brand_color: row.brand_color,
+        subscription_status: row.subscription_status,
+        subscription_provider: row.subscription_provider,
+        current_period_end: row.current_period_end
       }
     };
   }
 
-  function requireAuth(req, res) {
-    const auth = getAuthContext(req);
+  async function requireAuth(req, res) {
+    const auth = await getAuthContext(req);
     if (!auth) {
       sendError(res, 401, 'Authentication required.', 'UNAUTHORIZED');
       return null;
@@ -104,7 +109,7 @@ export function createApiHandler({ db, config }) {
     return auth;
   }
 
-  function issueSession(res, { userId, workspaceId }) {
+  async function issueSession(res, { userId, workspaceId }) {
     const rawToken = randomHex(32);
     const tokenHash = sha256Hex(rawToken);
     const csrfToken = randomHex(24);
@@ -112,10 +117,11 @@ export function createApiHandler({ db, config }) {
     const expiresAt = new Date(now.getTime() + config.sessionTtlMs).toISOString();
     const sessionId = newId('ses');
 
-    db.prepare(`
-      INSERT INTO sessions (id, user_id, workspace_id, token_hash, csrf_token, expires_at, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(sessionId, userId, workspaceId, tokenHash, csrfToken, expiresAt, now.toISOString());
+    await db.run(
+      `INSERT INTO sessions (id, user_id, workspace_id, token_hash, csrf_token, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [sessionId, userId, workspaceId, tokenHash, csrfToken, expiresAt, now.toISOString()]
+    );
 
     const cookie = buildCookie(SESSION_COOKIE, rawToken, {
       maxAgeSec: Math.floor(config.sessionTtlMs / 1000),
@@ -148,6 +154,24 @@ export function createApiHandler({ db, config }) {
     const ip = getClientIp(req, { trustProxy: config.trustProxy });
 
     try {
+      // --- Billing Webhooks (Authenticated via HMAC signature, NOT user session) ---
+      const webhookMatch = pathname.match(/^\/api\/billing\/webhooks\/(sandbox|dodo|razorpay)$/);
+      if (method === 'POST' && webhookMatch) {
+        const provider = webhookMatch[1];
+        if (provider === 'sandbox' && config.billingMode !== 'sandbox') {
+          return sendError(res, 404, 'Webhook route not available.');
+        }
+        const rawBuf = await readRawBody(req, config.maxJsonBytes);
+        const result = await processBillingWebhook({
+          db,
+          provider,
+          rawBody: rawBuf.toString('utf8'),
+          headers: req.headers,
+          config
+        });
+        return sendJson(res, 200, result);
+      }
+
       // --- Public Analytics ---
       if (method === 'POST' && pathname === '/api/analytics/track') {
         const rate = publicTrackLimiter.check(`trk:${ip}`);
@@ -157,7 +181,7 @@ export function createApiHandler({ db, config }) {
         if (!ALLOWED_PUBLIC_EVENTS.has(eventName)) {
           return sendError(res, 400, 'Unsupported event name.');
         }
-        trackEvent(db, { eventName, metadata: typeof body.metadata === 'object' && body.metadata ? body.metadata : {} });
+        await trackEvent(db, { eventName, metadata: typeof body.metadata === 'object' && body.metadata ? body.metadata : {} });
         return sendJson(res, 200, { ok: true });
       }
 
@@ -180,7 +204,7 @@ export function createApiHandler({ db, config }) {
           return sendError(res, 400, 'Full name is required (max 100 chars).');
         }
 
-        const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email);
+        const existing = await db.get(`SELECT id FROM users WHERE email = ?`, [email]);
         if (existing) {
           return sendError(res, 409, 'An account with this email already exists.', 'EMAIL_EXISTS');
         }
@@ -190,26 +214,19 @@ export function createApiHandler({ db, config }) {
         const userId = newId('usr');
         const slug = `${slugify(workspaceName)}-${randomHex(2)}`;
 
-        db.exec('BEGIN');
-        try {
-          db.prepare(`
-            INSERT INTO workspaces (id, name, slug, plan, brand_color, created_at)
-            VALUES (?, ?, ?, 'free', '#0D9488', ?)
-          `).run(workspaceId, workspaceName.slice(0, 120), slug, nowIso);
+        await db.transaction(async (tx) => {
+          await tx.run(
+            `INSERT INTO workspaces (id, name, slug, plan, brand_color, created_at) VALUES (?, ?, ?, 'free', '#0D9488', ?)`,
+            [workspaceId, workspaceName.slice(0, 120), slug, nowIso]
+          );
+          await tx.run(
+            `INSERT INTO users (id, workspace_id, email, full_name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, 'owner', ?)`,
+            [userId, workspaceId, email, fullName, hashSecret(password), nowIso]
+          );
+        });
 
-          db.prepare(`
-            INSERT INTO users (id, workspace_id, email, full_name, password_hash, role, created_at)
-            VALUES (?, ?, ?, ?, ?, 'owner', ?)
-          `).run(userId, workspaceId, email, fullName, hashSecret(password), nowIso);
-
-          db.exec('COMMIT');
-        } catch (err) {
-          db.exec('ROLLBACK');
-          throw err;
-        }
-
-        trackEvent(db, { workspaceId, eventName: 'signup', metadata: { plan: 'free' } });
-        const { cookie, csrfToken } = issueSession(res, { userId, workspaceId });
+        await trackEvent(db, { workspaceId, eventName: 'signup', metadata: { plan: 'free' } });
+        const { cookie, csrfToken } = await issueSession(res, { userId, workspaceId });
         return sendJson(
           res,
           201,
@@ -231,13 +248,13 @@ export function createApiHandler({ db, config }) {
         const email = String(body.email || '').trim().toLowerCase();
         const password = String(body.password || '');
 
-        const user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(email);
+        const user = await db.get(`SELECT * FROM users WHERE email = ?`, [email]);
         if (!user || !verifySecret(password, user.password_hash)) {
           return sendError(res, 401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
         }
 
-        const workspace = db.prepare(`SELECT * FROM workspaces WHERE id = ?`).get(user.workspace_id);
-        const { cookie, csrfToken } = issueSession(res, { userId: user.id, workspaceId: workspace.id });
+        const workspace = await db.get(`SELECT * FROM workspaces WHERE id = ?`, [user.workspace_id]);
+        const { cookie, csrfToken } = await issueSession(res, { userId: user.id, workspaceId: workspace.id });
         return sendJson(
           res,
           200,
@@ -250,7 +267,8 @@ export function createApiHandler({ db, config }) {
               name: workspace.name,
               slug: workspace.slug,
               plan: workspace.plan,
-              brand_color: workspace.brand_color
+              brand_color: workspace.brand_color,
+              subscription_status: workspace.subscription_status
             }
           },
           { 'Set-Cookie': cookie }
@@ -258,23 +276,29 @@ export function createApiHandler({ db, config }) {
       }
 
       if (method === 'POST' && pathname === '/api/auth/logout') {
-        const auth = requireAuth(req, res);
+        const auth = await requireAuth(req, res);
         if (!auth) return;
-        db.prepare(`DELETE FROM sessions WHERE id = ?`).run(auth.sessionId);
+        await db.run(`DELETE FROM sessions WHERE id = ?`, [auth.sessionId]);
         const clearCookie = buildCookie(SESSION_COOKIE, '', { maxAgeSec: 0, httpOnly: true, sameSite: 'Lax', secure: config.secureCookies });
         return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
       }
 
       if (method === 'GET' && pathname === '/api/auth/me') {
-        const auth = getAuthContext(req);
+        const auth = await getAuthContext(req);
         if (!auth) return sendError(res, 401, 'Not authenticated.', 'UNAUTHORIZED');
-        const activePackets = getActivePacketCount(db, auth.workspace.id);
+        const activePackets = await getActivePacketCount(db, auth.workspace.id);
         const planRules = PLAN_LIMITS[auth.workspace.plan] || PLAN_LIMITS.free;
         return sendJson(res, 200, {
           ok: true,
           csrfToken: auth.csrfToken,
           user: auth.user,
           workspace: auth.workspace,
+          system: {
+            emailProvider: getActiveEmailProvider(config),
+            billingMode: config.billingMode,
+            storageDriver: config.storageDriver,
+            dbDriver: db.driver
+          },
           usage: {
             activePackets,
             maxActivePackets: Number.isFinite(planRules.maxActivePackets) ? planRules.maxActivePackets : null,
@@ -286,17 +310,17 @@ export function createApiHandler({ db, config }) {
         });
       }
 
-      // --- Zero-Login Client Portal (Public via unguessable token + optional PIN) ---
+      // --- Zero-Login Client Portal ---
       const portalMatch = pathname.match(/^\/api\/portal\/([a-f0-9]{24,64})(\/.*)?$/);
       if (portalMatch) {
         const portalToken = portalMatch[1];
         const subPath = portalMatch[2] || '';
-        const packet = db.prepare(`SELECT * FROM packets WHERE portal_token = ?`).get(portalToken);
+        const packet = await db.get(`SELECT * FROM packets WHERE portal_token = ?`, [portalToken]);
         if (!packet || packet.status === 'archived' || packet.status === 'draft') {
           return sendError(res, 404, 'This request packet is unavailable.', 'PORTAL_NOT_FOUND');
         }
-        const workspace = db.prepare(`SELECT id, name, plan, brand_color FROM workspaces WHERE id = ?`).get(packet.workspace_id);
-        const client = db.prepare(`SELECT name, company FROM clients WHERE id = ?`).get(packet.client_id);
+        const workspace = await db.get(`SELECT id, name, plan, brand_color FROM workspaces WHERE id = ?`, [packet.workspace_id]);
+        const client = await db.get(`SELECT name, company FROM clients WHERE id = ?`, [packet.client_id]);
         const wsPlanRules = PLAN_LIMITS[workspace.plan] || PLAN_LIMITS.free;
 
         if (method === 'POST' && subPath === '/unlock') {
@@ -330,16 +354,17 @@ export function createApiHandler({ db, config }) {
               packet: { title: packet.title, client_name: client.name }
             });
           }
-          trackEvent(db, { workspaceId: workspace.id, packetId: packet.id, eventName: 'portal_opened' });
-          const items = db.prepare(`
-            SELECT pi.id, pi.sort_order, pi.title, pi.instructions, pi.item_type, pi.required,
-                   pi.status, pi.response_text, pi.expires_on, pi.reviewer_note, pi.submitted_at,
-                   uf.original_name as file_name, uf.size_bytes as file_size
-            FROM packet_items pi
-            LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
-            WHERE pi.packet_id = ?
-            ORDER BY pi.sort_order ASC
-          `).all(packet.id);
+          await trackEvent(db, { workspaceId: workspace.id, packetId: packet.id, eventName: 'portal_opened' });
+          const items = await db.all(
+            `SELECT pi.id, pi.sort_order, pi.title, pi.instructions, pi.item_type, pi.required,
+                    pi.status, pi.response_text, pi.expires_on, pi.reviewer_note, pi.submitted_at,
+                    uf.original_name as file_name, uf.size_bytes as file_size
+             FROM packet_items pi
+             LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
+             WHERE pi.packet_id = ?
+             ORDER BY pi.sort_order ASC`,
+            [packet.id]
+          );
 
           return sendJson(res, 200, {
             ok: true,
@@ -381,7 +406,7 @@ export function createApiHandler({ db, config }) {
           }
 
           const itemId = itemSubmitMatch[1];
-          const item = db.prepare(`SELECT * FROM packet_items WHERE id = ? AND packet_id = ?`).get(itemId, packet.id);
+          const item = await db.get(`SELECT * FROM packet_items WHERE id = ? AND packet_id = ?`, [itemId, packet.id]);
           if (!item) return sendError(res, 404, 'Checklist item not found.');
           if (item.status === 'approved') {
             return sendError(res, 409, 'This item has already been approved and cannot be modified.', 'ITEM_APPROVED');
@@ -406,29 +431,43 @@ export function createApiHandler({ db, config }) {
               const check = validateFileUpload(uploaded.filename, uploaded.mimeType, uploaded.buffer, wsPlanRules.maxFileBytes);
               if (!check.ok) return sendError(res, 400, check.error);
 
-              const wsUploadDir = path.join(config.uploadsDir, workspace.id);
-              fs.mkdirSync(wsUploadDir, { recursive: true });
-              const storedName = `${randomHex(16)}${check.ext}`;
-              fs.writeFileSync(path.join(wsUploadDir, storedName), uploaded.buffer);
-
               newFileId = newId('fil');
               replacedFile = true;
-              db.prepare(`
-                INSERT INTO uploaded_files (
-                  id, workspace_id, packet_id, item_id, original_name, stored_name, mime_type, size_bytes, sha256, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-              `).run(
-                newFileId,
-                workspace.id,
-                packet.id,
-                item.id,
-                check.safeName,
-                storedName,
-                check.mimeType,
-                uploaded.buffer.length,
-                sha256Hex(uploaded.buffer),
-                new Date().toISOString()
+              const storedName = `${randomHex(16)}${check.ext}`;
+              const usedDriver = config.storageDriver === 'db_blob' ? 'db_blob' : 'local';
+
+              await db.run(
+                `INSERT INTO uploaded_files (
+                  id, workspace_id, packet_id, item_id, original_name, stored_name, storage_driver, mime_type, size_bytes, sha256, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                  newFileId,
+                  workspace.id,
+                  packet.id,
+                  item.id,
+                  check.safeName,
+                  storedName,
+                  usedDriver,
+                  check.mimeType,
+                  uploaded.buffer.length,
+                  sha256Hex(uploaded.buffer),
+                  new Date().toISOString()
+                ]
               );
+
+              try {
+                await saveUploadedBlob({
+                  db,
+                  config,
+                  fileId: newFileId,
+                  workspaceId: workspace.id,
+                  storedName,
+                  buffer: uploaded.buffer
+                });
+              } catch (blobErr) {
+                await db.run(`DELETE FROM uploaded_files WHERE id = ?`, [newFileId]);
+                throw blobErr;
+              }
             }
           } else {
             const body = await readJsonBody(req, config.maxJsonBytes);
@@ -452,34 +491,36 @@ export function createApiHandler({ db, config }) {
           }
 
           const nowIso = new Date().toISOString();
-          db.prepare(`
-            UPDATE packet_items
-            SET status = 'submitted', response_text = ?, file_id = ?, expires_on = ?, reviewer_note = '', submitted_at = ?
-            WHERE id = ?
-          `).run(responseText, newFileId, expiresOn || null, nowIso, item.id);
+          await db.run(
+            `UPDATE packet_items
+             SET status = 'submitted', response_text = ?, file_id = ?, expires_on = ?, reviewer_note = '', submitted_ip = ?, submitted_at = ?
+             WHERE id = ?`,
+            [responseText, newFileId, expiresOn || null, ip.slice(0, 64), nowIso, item.id]
+          );
 
           if (replacedFile && oldFileId && oldFileId !== newFileId) {
-            const oldFileRow = db.prepare(`SELECT stored_name FROM uploaded_files WHERE id = ? AND workspace_id = ?`).get(oldFileId, workspace.id);
+            const oldFileRow = await db.get(`SELECT * FROM uploaded_files WHERE id = ? AND workspace_id = ?`, [oldFileId, workspace.id]);
             if (oldFileRow) {
-              deleteStoredFileIfExists(config, workspace.id, oldFileRow.stored_name);
-              db.prepare(`DELETE FROM uploaded_files WHERE id = ?`).run(oldFileId);
+              await removeUploadedBlob({ db, config, fileRow: oldFileRow });
+              await db.run(`DELETE FROM uploaded_files WHERE id = ?`, [oldFileId]);
             }
           }
 
-          recomputePacketStatus(db, packet.id);
-          trackEvent(db, {
+          await recomputePacketStatus(db, packet.id);
+          await trackEvent(db, {
             workspaceId: workspace.id,
             packetId: packet.id,
             eventName: 'item_submitted',
             metadata: { itemType: item.item_type }
           });
 
-          const updatedItem = db.prepare(`
-            SELECT pi.*, uf.original_name as file_name, uf.size_bytes as file_size
-            FROM packet_items pi
-            LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
-            WHERE pi.id = ?
-          `).get(item.id);
+          const updatedItem = await db.get(
+            `SELECT pi.*, uf.original_name as file_name, uf.size_bytes as file_size
+             FROM packet_items pi
+             LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
+             WHERE pi.id = ?`,
+            [item.id]
+          );
           return sendJson(res, 200, { ok: true, item: updatedItem });
         }
 
@@ -495,10 +536,11 @@ export function createApiHandler({ db, config }) {
           const body = await readJsonBody(req, 8192);
           const ref = String(body.payment_reference || '').trim().slice(0, 120);
           if (!ref) return sendError(res, 400, 'Please enter a payment confirmation or transaction reference.');
-          db.prepare(`
-            UPDATE packets SET payment_status = 'paid', payment_reference = ?, updated_at = ? WHERE id = ?
-          `).run(ref, new Date().toISOString(), packet.id);
-          trackEvent(db, { workspaceId: workspace.id, packetId: packet.id, eventName: 'payment_reference_submitted' });
+          await db.run(
+            `UPDATE packets SET payment_status = 'paid', payment_reference = ?, updated_at = ? WHERE id = ?`,
+            [ref, new Date().toISOString(), packet.id]
+          );
+          await trackEvent(db, { workspaceId: workspace.id, packetId: packet.id, eventName: 'payment_reference_submitted' });
           return sendJson(res, 200, { ok: true, payment_status: 'paid', payment_reference: ref });
         }
 
@@ -506,15 +548,16 @@ export function createApiHandler({ db, config }) {
       }
 
       // --- Authenticated Workspace Routes ---
-      const auth = requireAuth(req, res);
+      const auth = await requireAuth(req, res);
       if (!auth) return;
       const wsId = auth.workspace.id;
 
       // Templates
       if (method === 'GET' && pathname === '/api/templates') {
-        const rows = db.prepare(`
-          SELECT * FROM templates WHERE workspace_id IS NULL OR workspace_id = ? ORDER BY workspace_id IS NULL DESC, created_at DESC
-        `).all(wsId);
+        const rows = await db.all(
+          `SELECT * FROM templates WHERE workspace_id IS NULL OR workspace_id = ? ORDER BY workspace_id IS NULL DESC, created_at DESC`,
+          [wsId]
+        );
         return sendJson(res, 200, {
           ok: true,
           templates: rows.map((r) => ({ ...r, items: JSON.parse(r.items_json), is_preset: !r.workspace_id }))
@@ -537,30 +580,32 @@ export function createApiHandler({ db, config }) {
         if (cleanItems.length === 0) return sendError(res, 400, 'At least one template item must have a title.');
 
         const id = newId('tpl');
-        db.prepare(`
-          INSERT INTO templates (id, workspace_id, name, category, description, items_json, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, wsId, name.slice(0, 120), category.slice(0, 60), String(body.description || '').slice(0, 400), JSON.stringify(cleanItems), new Date().toISOString());
+        await db.run(
+          `INSERT INTO templates (id, workspace_id, name, category, description, items_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [id, wsId, name.slice(0, 120), category.slice(0, 60), String(body.description || '').slice(0, 400), JSON.stringify(cleanItems), new Date().toISOString()]
+        );
         return sendJson(res, 201, { ok: true, id });
       }
 
       const tplDelMatch = pathname.match(/^\/api\/templates\/([a-zA-Z0-9_]+)$/);
       if (method === 'DELETE' && tplDelMatch) {
-        const resDel = db.prepare(`DELETE FROM templates WHERE id = ? AND workspace_id = ?`).run(tplDelMatch[1], wsId);
+        const resDel = await db.run(`DELETE FROM templates WHERE id = ? AND workspace_id = ?`, [tplDelMatch[1], wsId]);
         if (resDel.changes === 0) return sendError(res, 404, 'Custom template not found.');
         return sendJson(res, 200, { ok: true });
       }
 
       // Clients
       if (method === 'GET' && pathname === '/api/clients') {
-        const clients = db.prepare(`
-          SELECT c.*, COUNT(p.id) as packet_count
-          FROM clients c
-          LEFT JOIN packets p ON p.client_id = c.id AND p.status != 'archived'
-          WHERE c.workspace_id = ?
-          GROUP BY c.id
-          ORDER BY c.created_at DESC
-        `).all(wsId);
+        const clients = await db.all(
+          `SELECT c.*, COUNT(p.id) as packet_count
+           FROM clients c
+           LEFT JOIN packets p ON p.client_id = c.id AND p.status != 'archived'
+           WHERE c.workspace_id = ?
+           GROUP BY c.id
+           ORDER BY c.created_at DESC`,
+          [wsId]
+        );
         return sendJson(res, 200, { ok: true, clients });
       }
 
@@ -570,42 +615,61 @@ export function createApiHandler({ db, config }) {
         const email = String(body.email || '').trim().toLowerCase();
         if (!name || !isValidEmail(email)) return sendError(res, 400, 'Client name and valid email are required.');
         const id = newId('cli');
-        db.prepare(`
-          INSERT INTO clients (id, workspace_id, name, email, company, phone, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `).run(id, wsId, name.slice(0, 120), email, String(body.company || '').slice(0, 120), String(body.phone || '').slice(0, 40), new Date().toISOString());
-        return sendJson(res, 201, { ok: true, client: db.prepare(`SELECT * FROM clients WHERE id = ?`).get(id) });
+        await db.run(
+          `INSERT INTO clients (id, workspace_id, name, email, company, phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [id, wsId, name.slice(0, 120), email, String(body.company || '').slice(0, 120), String(body.phone || '').slice(0, 40), new Date().toISOString()]
+        );
+        return sendJson(res, 201, { ok: true, client: await db.get(`SELECT * FROM clients WHERE id = ?`, [id]) });
       }
 
       // Packets
       if (method === 'GET' && pathname === '/api/packets') {
         const statusFilter = urlObj.searchParams.get('status') || '';
         const rows = statusFilter
-          ? db.prepare(`SELECT * FROM packets WHERE workspace_id = ? AND status = ? ORDER BY updated_at DESC`).all(wsId, statusFilter)
-          : db.prepare(`SELECT * FROM packets WHERE workspace_id = ? AND status != 'archived' ORDER BY updated_at DESC`).all(wsId);
-        return sendJson(res, 200, {
-          ok: true,
-          packets: rows.map((r) => formatPacketDetail(db, r))
-        });
+          ? await db.all(`SELECT * FROM packets WHERE workspace_id = ? AND status = ? ORDER BY updated_at DESC`, [wsId, statusFilter])
+          : await db.all(`SELECT * FROM packets WHERE workspace_id = ? AND status != 'archived' ORDER BY updated_at DESC`, [wsId]);
+        const packets = [];
+        for (const r of rows) {
+          packets.push(await formatPacketDetail(db, r));
+        }
+        return sendJson(res, 200, { ok: true, packets });
       }
 
       if (method === 'POST' && pathname === '/api/packets') {
         const body = await readJsonBody(req, config.maxJsonBytes);
-        const packet = createPacket({ db, workspace: auth.workspace, payload: body });
+        const packet = await createPacket({ db, workspace: auth.workspace, payload: body });
         if (body.send_initial_reminder && packet.status !== 'draft') {
           await dispatchPacketReminder({ db, config, packetId: packet.id, triggeredBy: 'manual' });
         }
-        const refreshed = db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packet.id);
-        return sendJson(res, 201, { ok: true, packet: formatPacketDetail(db, refreshed) });
+        const refreshed = await db.get(`SELECT * FROM packets WHERE id = ?`, [packet.id]);
+        return sendJson(res, 201, { ok: true, packet: await formatPacketDetail(db, refreshed) });
+      }
+
+      if (method === 'POST' && pathname === '/api/packets/demo') {
+        const samplePayload = {
+          title: 'Sample Onboarding — Demo Client Co (Test)',
+          client_name: 'Sample Client (Demo)',
+          client_email: auth.user.email,
+          due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+          scope_summary: 'Sample demo packet to test the zero-login client portal flow.',
+          send_initial_reminder: false,
+          items: [
+            { title: 'Sample W-9 / Tax Document', instructions: 'Upload any PDF or image to test.', item_type: 'file', required: true },
+            { title: 'Business Entity Details', instructions: 'Enter legal business name.', item_type: 'text', required: true },
+            { title: 'Scope Sign-Off', instructions: 'Type your name to approve.', item_type: 'signoff', required: true }
+          ]
+        };
+        const packet = await createPacket({ db, workspace: auth.workspace, payload: samplePayload });
+        return sendJson(res, 201, { ok: true, packet });
       }
 
       const packetIdMatch = pathname.match(/^\/api\/packets\/([a-zA-Z0-9_]+)$/);
       if (packetIdMatch) {
-        const packet = db.prepare(`SELECT * FROM packets WHERE id = ? AND workspace_id = ?`).get(packetIdMatch[1], wsId);
+        const packet = await db.get(`SELECT * FROM packets WHERE id = ? AND workspace_id = ?`, [packetIdMatch[1], wsId]);
         if (!packet) return sendError(res, 404, 'Packet not found.');
 
         if (method === 'GET') {
-          return sendJson(res, 200, { ok: true, packet: formatPacketDetail(db, packet) });
+          return sendJson(res, 200, { ok: true, packet: await formatPacketDetail(db, packet) });
         }
         if (method === 'PATCH') {
           const body = await readJsonBody(req, config.maxJsonBytes);
@@ -615,7 +679,7 @@ export function createApiHandler({ db, config }) {
           const activeStatuses = new Set(['draft', 'sent', 'in_progress']);
           if (!activeStatuses.has(packet.status) && activeStatuses.has(nextStatus)) {
             const planRules = PLAN_LIMITS[auth.workspace.plan] || PLAN_LIMITS.free;
-            if (getActivePacketCount(db, wsId) >= planRules.maxActivePackets) {
+            if ((await getActivePacketCount(db, wsId)) >= planRules.maxActivePackets) {
               return sendError(res, 402, `Free Starter plan allows up to ${planRules.maxActivePackets} active packets.`, 'PLAN_LIMIT_REACHED');
             }
           }
@@ -647,16 +711,17 @@ export function createApiHandler({ db, config }) {
             ? String(body.scope_summary).trim().slice(0, 4000)
             : packet.scope_summary;
 
-          db.prepare(`
-            UPDATE packets
-            SET title = ?, status = ?, due_date = ?, payment_url = ?, payment_status = ?, scope_summary = ?, updated_at = ?
-            WHERE id = ? AND workspace_id = ?
-          `).run(nextTitle, nextStatus, nextDueDate, nextPaymentUrl, nextPaymentStatus, nextScope, new Date().toISOString(), packet.id, wsId);
-          return sendJson(res, 200, { ok: true, packet: formatPacketDetail(db, db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packet.id)) });
+          await db.run(
+            `UPDATE packets
+             SET title = ?, status = ?, due_date = ?, payment_url = ?, payment_status = ?, scope_summary = ?, updated_at = ?
+             WHERE id = ? AND workspace_id = ?`,
+            [nextTitle, nextStatus, nextDueDate, nextPaymentUrl, nextPaymentStatus, nextScope, new Date().toISOString(), packet.id, wsId]
+          );
+          return sendJson(res, 200, { ok: true, packet: await formatPacketDetail(db, await db.get(`SELECT * FROM packets WHERE id = ?`, [packet.id])) });
         }
         if (method === 'DELETE') {
-          deletePacketFiles(db, config, wsId, packet.id);
-          db.prepare(`DELETE FROM packets WHERE id = ? AND workspace_id = ?`).run(packet.id, wsId);
+          await deletePacketFiles(db, config, wsId, packet.id);
+          await db.run(`DELETE FROM packets WHERE id = ? AND workspace_id = ?`, [packet.id, wsId]);
           return sendJson(res, 200, { ok: true });
         }
       }
@@ -665,7 +730,7 @@ export function createApiHandler({ db, config }) {
       const reviewMatch = pathname.match(/^\/api\/packets\/([a-zA-Z0-9_]+)\/items\/([a-zA-Z0-9_]+)\/review$/);
       if (method === 'POST' && reviewMatch) {
         const [, packetId, itemId] = reviewMatch;
-        const item = db.prepare(`SELECT * FROM packet_items WHERE id = ? AND packet_id = ? AND workspace_id = ?`).get(itemId, packetId, wsId);
+        const item = await db.get(`SELECT * FROM packet_items WHERE id = ? AND packet_id = ? AND workspace_id = ?`, [itemId, packetId, wsId]);
         if (!item) return sendError(res, 404, 'Packet item not found.');
 
         const body = await readJsonBody(req, 16384);
@@ -678,34 +743,47 @@ export function createApiHandler({ db, config }) {
           return sendError(res, 400, 'Please include a short note explaining what the client should update.');
         }
 
-        db.prepare(`
-          UPDATE packet_items
-          SET status = ?, reviewer_note = ?, reviewed_at = ?
-          WHERE id = ? AND workspace_id = ?
-        `).run(decision, note, new Date().toISOString(), item.id, wsId);
+        await db.run(
+          `UPDATE packet_items SET status = ?, reviewer_note = ?, reviewed_at = ? WHERE id = ? AND workspace_id = ?`,
+          [decision, note, new Date().toISOString(), item.id, wsId]
+        );
 
-        const updatedPacket = recomputePacketStatus(db, packetId);
-        return sendJson(res, 200, { ok: true, packet: formatPacketDetail(db, updatedPacket) });
+        const updatedPacket = await recomputePacketStatus(db, packetId);
+        if (decision === 'needs_revision') {
+          const pktFull = await formatPacketDetail(db, updatedPacket);
+          const portalUrl = `${config.appBaseUrl}/p/${updatedPacket.portal_token}`;
+          await dispatchPacketReminder({
+            db,
+            config,
+            packetId,
+            triggeredBy: 'revision_notice',
+            customSubject: `Action needed: Please update "${item.title}" for ${updatedPacket.title}`,
+            customBody: `Hi ${pktFull.client?.name || 'there'},\n\n${auth.workspace.name} reviewed "${item.title}" and requested an update:\n"${note}"\n\nRe-submit directly here (no login required): ${portalUrl}`
+          });
+        }
+
+        return sendJson(res, 200, { ok: true, packet: await formatPacketDetail(db, updatedPacket) });
       }
 
       // Manual reminder & reminder log
       const remindMatch = pathname.match(/^\/api\/packets\/([a-zA-Z0-9_]+)\/remind$/);
       if (method === 'POST' && remindMatch) {
-        const packet = db.prepare(`SELECT id FROM packets WHERE id = ? AND workspace_id = ?`).get(remindMatch[1], wsId);
+        const packet = await db.get(`SELECT id FROM packets WHERE id = ? AND workspace_id = ?`, [remindMatch[1], wsId]);
         if (!packet) return sendError(res, 404, 'Packet not found.');
         const log = await dispatchPacketReminder({ db, config, packetId: packet.id, triggeredBy: 'manual' });
         return sendJson(res, 200, { ok: true, reminder: log });
       }
 
       if (method === 'GET' && pathname === '/api/reminders') {
-        const logs = db.prepare(`
-          SELECT rl.*, p.title as packet_title
-          FROM reminder_logs rl
-          JOIN packets p ON p.id = rl.packet_id
-          WHERE rl.workspace_id = ?
-          ORDER BY rl.created_at DESC
-          LIMIT 50
-        `).all(wsId);
+        const logs = await db.all(
+          `SELECT rl.*, p.title as packet_title
+           FROM reminder_logs rl
+           JOIN packets p ON p.id = rl.packet_id
+           WHERE rl.workspace_id = ?
+           ORDER BY rl.created_at DESC
+           LIMIT 50`,
+          [wsId]
+        );
         return sendJson(res, 200, { ok: true, reminders: logs });
       }
 
@@ -717,10 +795,10 @@ export function createApiHandler({ db, config }) {
       // Secure file download
       const fileMatch = pathname.match(/^\/api\/files\/([a-zA-Z0-9_]+)\/download$/);
       if (method === 'GET' && fileMatch) {
-        const fileRow = db.prepare(`SELECT * FROM uploaded_files WHERE id = ? AND workspace_id = ?`).get(fileMatch[1], wsId);
+        const fileRow = await db.get(`SELECT * FROM uploaded_files WHERE id = ? AND workspace_id = ?`, [fileMatch[1], wsId]);
         if (!fileRow) return sendError(res, 404, 'File not found.');
-        const filePath = path.join(config.uploadsDir, wsId, fileRow.stored_name);
-        if (!fs.existsSync(filePath)) return sendError(res, 404, 'File missing from storage.');
+        const buf = await readUploadedBlob({ db, config, fileRow });
+        if (!buf) return sendError(res, 404, 'File missing from storage.');
 
         res.writeHead(200, {
           'Content-Type': fileRow.mime_type || 'application/octet-stream',
@@ -728,18 +806,43 @@ export function createApiHandler({ db, config }) {
           'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'private, no-store'
         });
-        const stream = fs.createReadStream(filePath);
-        stream.on('error', () => {
-          if (!res.headersSent) res.writeHead(500);
-          res.end();
-        });
-        stream.pipe(res);
+        res.end(buf);
         return;
       }
 
       // Analytics summary
       if (method === 'GET' && pathname === '/api/analytics/summary') {
-        return sendJson(res, 200, { ok: true, analytics: getWorkspaceAnalytics(db, wsId) });
+        return sendJson(res, 200, { ok: true, analytics: await getWorkspaceAnalytics(db, wsId) });
+      }
+
+      // Billing Checkout & History
+      if (method === 'GET' && pathname === '/api/billing/status') {
+        const txs = await db.all(
+          `SELECT id, provider, plan, amount_cents, currency, status, is_sandbox, created_at
+           FROM billing_transactions WHERE workspace_id = ? ORDER BY created_at DESC LIMIT 20`,
+          [wsId]
+        );
+        return sendJson(res, 200, {
+          ok: true,
+          billingMode: config.billingMode,
+          plan: auth.workspace.plan,
+          subscription_status: auth.workspace.subscription_status,
+          current_period_end: auth.workspace.current_period_end,
+          transactions: txs
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/billing/checkout') {
+        const body = await readJsonBody(req, 4096);
+        await trackEvent(db, { workspaceId: wsId, eventName: 'checkout_started', metadata: { plan: body.plan } });
+        const session = await createCheckoutSession({
+          config,
+          workspace: auth.workspace,
+          user: auth.user,
+          targetPlan: String(body.plan || ''),
+          currency: String(body.currency || 'USD')
+        });
+        return sendJson(res, 200, { ok: true, ...session });
       }
 
       // Workspace settings, export, deletion, and plan control
@@ -750,7 +853,7 @@ export function createApiHandler({ db, config }) {
           ? String(body.brand_color)
           : auth.workspace.brand_color;
 
-        db.prepare(`UPDATE workspaces SET name = ?, brand_color = ? WHERE id = ?`).run(name, brandColor, wsId);
+        await db.run(`UPDATE workspaces SET name = ?, brand_color = ? WHERE id = ?`, [name, brandColor, wsId]);
         return sendJson(res, 200, {
           ok: true,
           workspace: { ...auth.workspace, name, brand_color: brandColor }
@@ -765,23 +868,24 @@ export function createApiHandler({ db, config }) {
           return sendError(
             res,
             402,
-            'Paid plan checkout requires live payment provider configuration (Stripe/Razorpay) authorized by the business owner.',
+            'Paid plan checkout requires live payment provider configuration (Dodo Payments / Razorpay) authorized by the business owner.',
             'BILLING_PROVIDER_REQUIRED'
           );
         }
-        db.prepare(`UPDATE workspaces SET plan = ? WHERE id = ?`).run(targetPlan, wsId);
+        await db.run(`UPDATE workspaces SET plan = ? WHERE id = ?`, [targetPlan, wsId]);
         return sendJson(res, 200, { ok: true, plan: targetPlan });
       }
 
       if (method === 'GET' && pathname === '/api/workspace/export') {
         const exportPayload = {
           exported_at: new Date().toISOString(),
-          workspace: db.prepare(`SELECT id, name, slug, plan, brand_color, created_at FROM workspaces WHERE id = ?`).get(wsId),
-          clients: db.prepare(`SELECT * FROM clients WHERE workspace_id = ?`).all(wsId),
-          templates: db.prepare(`SELECT * FROM templates WHERE workspace_id = ?`).all(wsId),
-          packets: db.prepare(`SELECT * FROM packets WHERE workspace_id = ?`).all(wsId),
-          items: db.prepare(`SELECT * FROM packet_items WHERE workspace_id = ?`).all(wsId),
-          reminders: db.prepare(`SELECT * FROM reminder_logs WHERE workspace_id = ?`).all(wsId)
+          workspace: await db.get(`SELECT id, name, slug, plan, brand_color, subscription_status, created_at FROM workspaces WHERE id = ?`, [wsId]),
+          clients: await db.all(`SELECT * FROM clients WHERE workspace_id = ?`, [wsId]),
+          templates: await db.all(`SELECT * FROM templates WHERE workspace_id = ?`, [wsId]),
+          packets: await db.all(`SELECT * FROM packets WHERE workspace_id = ?`, [wsId]),
+          items: await db.all(`SELECT * FROM packet_items WHERE workspace_id = ?`, [wsId]),
+          reminders: await db.all(`SELECT * FROM reminder_logs WHERE workspace_id = ?`, [wsId]),
+          billing_transactions: await db.all(`SELECT * FROM billing_transactions WHERE workspace_id = ?`, [wsId])
         };
         res.writeHead(200, {
           'Content-Type': 'application/json; charset=utf-8',
@@ -794,7 +898,7 @@ export function createApiHandler({ db, config }) {
 
       if (method === 'DELETE' && pathname === '/api/workspace') {
         deleteWorkspaceFiles(config, wsId);
-        db.prepare(`DELETE FROM workspaces WHERE id = ?`).run(wsId);
+        await db.run(`DELETE FROM workspaces WHERE id = ?`, [wsId]);
         const clearCookie = buildCookie(SESSION_COOKIE, '', { maxAgeSec: 0, httpOnly: true, sameSite: 'Lax', secure: config.secureCookies });
         return sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
       }

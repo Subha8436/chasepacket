@@ -98,7 +98,9 @@ export function parseCookies(cookieHeader) {
 export function isValidEmail(email) {
   if (typeof email !== 'string') return false;
   const trimmed = email.trim();
-  return trimmed.length >= 5 && trimmed.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+  if (trimmed.length < 5 || trimmed.length > 254) return false;
+  if (/[\x00-\x1f\x7f<>,"'\\]/.test(trimmed)) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
 }
 
 export function isValidCalendarDate(str) {

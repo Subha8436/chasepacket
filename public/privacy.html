@@ -3,26 +3,50 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Privacy Policy (Draft for Owner Review) — ChasePacket</title>
+  <title>Privacy Policy &amp; DPDP Notice (Draft for Review) — ChasePacket</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="/">ChasePacket</a>
-      <nav class="nav-links"><a href="/">Home</a><a href="/app">App</a></nav>
+      <nav class="nav-links"><a href="/">Home</a><a href="/docs">Docs</a><a href="/app">App</a></nav>
     </div>
   </header>
   <main class="container section" style="max-width: 820px;">
-    <div class="alert alert-warn">Draft Notice for Operator/Owner Review: Customize jurisdiction, entity name, and support contact email before commercial launch.</div>
-    <h1>Privacy Policy</h1>
-    <p class="muted">ChasePacket collects only the data required to operate client onboarding checklists, document uploads, and reminder logs:</p>
+    <div class="alert alert-warn">
+      <strong>Qualified Human Legal Review Required:</strong> This template aligns with India's Digital Personal Data Protection (DPDP) Act, 2023 and general global SaaS standards. Have a qualified legal counsel / Data Protection advisor customize your legal entity name, registered address, and Grievance Officer contact before live commercial launch.
+    </div>
+    <h1>Privacy Policy &amp; Data Protection Notice</h1>
+    <p class="muted">Last updated: 2026-12-18</p>
+
+    <h2>1. Roles Under India DPDP Act 2023 &amp; Global Privacy Laws</h2>
     <ul>
-      <li><strong>Account &amp; Workspace Data:</strong> Name, email, workspace title, and hashed password (stored via salted scrypt).</li>
-      <li><strong>Client Packet Data:</strong> Client name, email, uploaded files, checklist responses, and sign-off records submitted into your workspace.</li>
-      <li><strong>Cookies:</strong> Strictly necessary HTTP-only session and PIN verification cookies.</li>
-      <li><strong>Export &amp; Deletion:</strong> Workspace owners may export all workspace records in JSON or permanently delete their workspace and uploaded files at any time inside Settings.</li>
+      <li><strong>Data Fiduciary (Your Account Data):</strong> For workspace registration, authentication, billing records, and product telemetry, the ChasePacket operator acts as the Data Fiduciary.</li>
+      <li><strong>Data Processor (Your Clients' Packet Data):</strong> When you collect W-9s, bank statements, COIs, or sign-offs from your end clients, you act as the Data Fiduciary and ChasePacket processes that data strictly on your documented instructions.</li>
     </ul>
+
+    <h2>2. Personal Data Collected &amp; Purpose Limitation</h2>
+    <ul>
+      <li><strong>Workspace Accounts:</strong> Full name, work email, workspace name, and salted <span class="mono">scrypt</span> password hash.</li>
+      <li><strong>Client Packets:</strong> Client name, email, uploaded documents, form answers, typed sign-offs, and submission IP/timestamps for auditability.</li>
+      <li><strong>Cookies:</strong> Strictly necessary HTTP-only session and portal PIN unlock cookies (<span class="mono">__cp_session</span>, <span class="mono">__cp_pin_*</span>).</li>
+    </ul>
+
+    <h2>3. Data Principal Rights (Access, Correction, Erasure)</h2>
+    <p class="muted">
+      Workspace owners can export all workspace data in JSON (<span class="mono">/api/workspace/export</span>) and permanently delete their workspace, packets, and uploaded files at any time in <strong>Settings &rarr; Permanently Delete Workspace</strong>. End clients may request correction or erasure through the requesting workspace owner or our Grievance contact.
+    </p>
+
+    <h2>4. Security Safeguards &amp; Breach Reporting</h2>
+    <p class="muted">
+      Passwords and PINs are hashed with <span class="mono">scrypt</span>; client portals use 192-bit random tokens; file uploads undergo extension, MIME, and magic-byte verification. Any confirmed personal data breach will be notified in accordance with applicable statutory requirements (including India DPBI / CERT-In directions once commercially active).
+    </p>
+
+    <h2>5. Support &amp; Grievance Officer Contact (Placeholder)</h2>
+    <p class="muted">
+      Support &amp; Grievance Desk: <span class="mono">[OWNER_SUPPORT_EMAIL — configure SUPPORT_EMAIL before launch]</span>
+    </p>
   </main>
 </body>
 </html>

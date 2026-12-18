@@ -1,0 +1,67 @@
+services:
+  - type: web
+    name: chasepacket
+    runtime: node
+    plan: free
+    buildCommand: "echo 'Zero-dependency Node.js app — no build needed'"
+    startCommand: "node src/server.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: STORAGE_DRIVER
+        value: db_blob
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: BILLING_MODE
+        value: disabled
+      - key: BILLING_WEBHOOK_SECRET
+        sync: false
+      - key: DODO_PAYMENTS_API_KEY
+        sync: false
+      - key: DODO_WEBHOOK_SECRET
+        sync: false
+      - key: DODO_PRODUCT_SOLO
+        sync: false
+      - key: DODO_PRODUCT_STUDIO
+        sync: false
+      - key: DODO_PRODUCT_FIRM
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_PLAN_SOLO
+        sync: false
+      - key: RAZORPAY_PLAN_STUDIO
+        sync: false
+      - key: RAZORPAY_PLAN_FIRM
+        sync: false

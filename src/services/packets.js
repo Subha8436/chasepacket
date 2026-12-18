@@ -1,23 +1,21 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { newId } from '../db/database.js';
 import { PLAN_LIMITS } from '../config.js';
 import { hashSecret, isValidCalendarDate, isValidEmail, isValidHttpUrl, randomHex } from '../lib/security.js';
 import { scheduleInitialReminder } from './reminders.js';
 import { trackEvent } from './analytics.js';
+import { deleteWorkspaceLocalFiles, removeUploadedBlob } from './storage.js';
 
-export function getActivePacketCount(db, workspaceId) {
-  const row = db.prepare(`
-    SELECT COUNT(*) as cnt
-    FROM packets
-    WHERE workspace_id = ? AND status IN ('draft', 'sent', 'in_progress')
-  `).get(workspaceId);
+export async function getActivePacketCount(db, workspaceId) {
+  const row = await db.get(
+    `SELECT COUNT(*) as cnt FROM packets WHERE workspace_id = ? AND status IN ('draft', 'sent', 'in_progress')`,
+    [workspaceId]
+  );
   return Number(row?.cnt || 0);
 }
 
-export function recomputePacketStatus(db, packetId) {
-  const items = db.prepare(`SELECT status, required FROM packet_items WHERE packet_id = ?`).all(packetId);
-  const packet = db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packetId);
+export async function recomputePacketStatus(db, packetId) {
+  const items = await db.all(`SELECT status, required FROM packet_items WHERE packet_id = ?`, [packetId]);
+  const packet = await db.get(`SELECT * FROM packets WHERE id = ?`, [packetId]);
   if (!packet || packet.status === 'archived') return packet;
 
   const requiredItems = items.filter((i) => Number(i.required) === 1);
@@ -39,41 +37,44 @@ export function recomputePacketStatus(db, packetId) {
   }
 
   const nowIso = new Date().toISOString();
-  db.prepare(`
-    UPDATE packets
-    SET status = ?, completed_at = ?, updated_at = ?, next_reminder_at = CASE WHEN ? = 'completed' THEN NULL ELSE next_reminder_at END
-    WHERE id = ?
-  `).run(newStatus, completedAt, nowIso, newStatus, packetId);
+  await db.run(
+    `UPDATE packets
+     SET status = ?, completed_at = ?, updated_at = ?, next_reminder_at = CASE WHEN ? = 'completed' THEN NULL ELSE next_reminder_at END
+     WHERE id = ?`,
+    [newStatus, completedAt, nowIso, newStatus, packetId]
+  );
 
   if (newStatus === 'completed' && packet.status !== 'completed') {
-    trackEvent(db, {
+    await trackEvent(db, {
       workspaceId: packet.workspace_id,
       packetId: packet.id,
       eventName: 'packet_completed'
     });
   }
 
-  return db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packetId);
+  return db.get(`SELECT * FROM packets WHERE id = ?`, [packetId]);
 }
 
-export function formatPacketDetail(db, packetRow) {
+export async function formatPacketDetail(db, packetRow) {
   if (!packetRow) return null;
-  const client = db.prepare(`SELECT id, name, email, company, phone FROM clients WHERE id = ?`).get(packetRow.client_id);
-  const items = db.prepare(`
-    SELECT pi.*, uf.original_name as file_name, uf.size_bytes as file_size, uf.mime_type as file_mime
-    FROM packet_items pi
-    LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
-    WHERE pi.packet_id = ?
-    ORDER BY pi.sort_order ASC
-  `).all(packetRow.id);
+  const client = await db.get(`SELECT id, name, email, company, phone FROM clients WHERE id = ?`, [packetRow.client_id]);
+  const items = await db.all(
+    `SELECT pi.*, uf.original_name as file_name, uf.size_bytes as file_size, uf.mime_type as file_mime
+     FROM packet_items pi
+     LEFT JOIN uploaded_files uf ON uf.id = pi.file_id
+     WHERE pi.packet_id = ?
+     ORDER BY pi.sort_order ASC`,
+    [packetRow.id]
+  );
 
-  const reminders = db.prepare(`
-    SELECT id, channel, recipient_email, subject, delivery_status, triggered_by, created_at
-    FROM reminder_logs
-    WHERE packet_id = ?
-    ORDER BY created_at DESC
-    LIMIT 20
-  `).all(packetRow.id);
+  const reminders = await db.all(
+    `SELECT id, channel, recipient_email, subject, delivery_status, triggered_by, created_at
+     FROM reminder_logs
+     WHERE packet_id = ?
+     ORDER BY created_at DESC
+     LIMIT 20`,
+    [packetRow.id]
+  );
 
   const totalCount = items.length;
   const approvedCount = items.filter((i) => i.status === 'approved').length;
@@ -109,9 +110,9 @@ export function formatPacketDetail(db, packetRow) {
   };
 }
 
-export function createPacket({ db, workspace, payload }) {
+export async function createPacket({ db, workspace, payload }) {
   const planRules = PLAN_LIMITS[workspace.plan] || PLAN_LIMITS.free;
-  const activeCount = getActivePacketCount(db, workspace.id);
+  const activeCount = await getActivePacketCount(db, workspace.id);
   if (activeCount >= planRules.maxActivePackets) {
     throw Object.assign(
       new Error(`Free Starter plan allows up to ${planRules.maxActivePackets} active packets. Upgrade to Solo ($29/mo) for unlimited active packets.`),
@@ -185,18 +186,18 @@ export function createPacket({ db, workspace, payload }) {
     if (!clientName || !isValidEmail(clientEmail)) {
       throw Object.assign(new Error('Valid client name and email are required.'), { statusCode: 400 });
     }
-    const existingClient = db.prepare(`SELECT id FROM clients WHERE workspace_id = ? AND email = ?`).get(workspace.id, clientEmail);
+    const existingClient = await db.get(`SELECT id FROM clients WHERE workspace_id = ? AND email = ?`, [workspace.id, clientEmail]);
     if (existingClient) {
       clientId = existingClient.id;
     } else {
       clientId = newId('cli');
-      db.prepare(`
-        INSERT INTO clients (id, workspace_id, name, email, company, phone, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(clientId, workspace.id, clientName, clientEmail, clientCompany, '', new Date().toISOString());
+      await db.run(
+        `INSERT INTO clients (id, workspace_id, name, email, company, phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [clientId, workspace.id, clientName, clientEmail, clientCompany, '', new Date().toISOString()]
+      );
     }
   } else {
-    const ownedClient = db.prepare(`SELECT id FROM clients WHERE id = ? AND workspace_id = ?`).get(clientId, workspace.id);
+    const ownedClient = await db.get(`SELECT id FROM clients WHERE id = ? AND workspace_id = ?`, [clientId, workspace.id]);
     if (!ownedClient) {
       throw Object.assign(new Error('Selected client was not found in your workspace.'), { statusCode: 404 });
     }
@@ -210,88 +211,68 @@ export function createPacket({ db, workspace, payload }) {
   const packetId = newId('pkt');
   const portalToken = randomHex(24);
 
-  db.exec('BEGIN');
-  try {
-    db.prepare(`
-      INSERT INTO packets (
+  const priorCount = await db.get(`SELECT COUNT(*) as cnt FROM packets WHERE workspace_id = ?`, [workspace.id]);
+
+  await db.transaction(async (tx) => {
+    await tx.run(
+      `INSERT INTO packets (
         id, workspace_id, client_id, title, description, portal_token, pin_hash,
         status, due_date, reminder_cadence_json, next_reminder_at,
         payment_url, payment_amount_cents, payment_status, scope_summary,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      packetId,
-      workspace.id,
-      clientId,
-      title,
-      String(payload.description || '').trim().slice(0, 2000),
-      portalToken,
-      rawPin ? hashSecret(rawPin) : null,
-      payload.status === 'draft' ? 'draft' : 'sent',
-      dueDate,
-      JSON.stringify(cadence),
-      nextReminderAt,
-      paymentUrl,
-      paymentAmountCents,
-      paymentStatus,
-      String(payload.scope_summary || '').trim().slice(0, 4000),
-      nowIso,
-      nowIso
-    );
-
-    const insertItem = db.prepare(`
-      INSERT INTO packet_items (
-        id, packet_id, workspace_id, sort_order, title, instructions, item_type, required, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-    `);
-
-    for (const item of normalizedItems) {
-      insertItem.run(
-        newId('itm'),
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         packetId,
         workspace.id,
-        item.sortOrder,
-        item.title,
-        item.instructions,
-        item.itemType,
-        item.required
+        clientId,
+        title,
+        String(payload.description || '').trim().slice(0, 2000),
+        portalToken,
+        rawPin ? hashSecret(rawPin) : null,
+        payload.status === 'draft' ? 'draft' : 'sent',
+        dueDate,
+        JSON.stringify(cadence),
+        nextReminderAt,
+        paymentUrl,
+        paymentAmountCents,
+        paymentStatus,
+        String(payload.scope_summary || '').trim().slice(0, 4000),
+        nowIso,
+        nowIso
+      ]
+    );
+
+    for (const item of normalizedItems) {
+      await tx.run(
+        `INSERT INTO packet_items (
+          id, packet_id, workspace_id, sort_order, title, instructions, item_type, required, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+        [newId('itm'), packetId, workspace.id, item.sortOrder, item.title, item.instructions, item.itemType, item.required]
       );
     }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 
-  trackEvent(db, {
+  if (Number(priorCount?.cnt || 0) === 0) {
+    await trackEvent(db, { workspaceId: workspace.id, packetId, eventName: 'workspace_activated' });
+  }
+  await trackEvent(db, {
     workspaceId: workspace.id,
     packetId,
     eventName: 'packet_created',
     metadata: { itemCount: itemsInput.length }
   });
 
-  const created = db.prepare(`SELECT * FROM packets WHERE id = ?`).get(packetId);
+  const created = await db.get(`SELECT * FROM packets WHERE id = ?`, [packetId]);
   return formatPacketDetail(db, created);
 }
 
-export function deleteStoredFileIfExists(config, workspaceId, storedName) {
-  if (!storedName) return;
-  const filePath = path.join(config.uploadsDir, workspaceId, storedName);
-  if (fs.existsSync(filePath)) {
-    fs.rmSync(filePath, { force: true });
-  }
-}
-
-export function deletePacketFiles(db, config, workspaceId, packetId) {
-  const rows = db.prepare(`SELECT stored_name FROM uploaded_files WHERE packet_id = ? AND workspace_id = ?`).all(packetId, workspaceId);
+export async function deletePacketFiles(db, config, workspaceId, packetId) {
+  const rows = await db.all(`SELECT * FROM uploaded_files WHERE packet_id = ? AND workspace_id = ?`, [packetId, workspaceId]);
   for (const row of rows) {
-    deleteStoredFileIfExists(config, workspaceId, row.stored_name);
+    await removeUploadedBlob({ db, config, fileRow: row });
   }
 }
 
 export function deleteWorkspaceFiles(config, workspaceId) {
-  const dir = path.join(config.uploadsDir, workspaceId);
-  if (fs.existsSync(dir)) {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  deleteWorkspaceLocalFiles(config, workspaceId);
 }

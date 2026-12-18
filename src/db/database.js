@@ -1,6 +1,5 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { createDbAdapter } from './adapter.js';
 import { randomHex } from '../lib/security.js';
 
 const PRESET_TEMPLATES = [
@@ -23,8 +22,8 @@ const PRESET_TEMPLATES = [
     category: 'Creative Agency',
     description: 'Everything needed to kick off a website sprint: brand kit, copy, domain access, and scope approval.',
     items: [
-      { title: 'Vector Logo & Brand Guidelines', instructions: 'Upload SVG, PNG, or brand PDF.', item_type: 'file', required: true },
-      { title: 'Homepage & About Copy Document', instructions: 'Upload DOCX/PDF or paste key messaging.', item_type: 'file', required: true },
+      { title: 'Vector Logo & Brand Guidelines', instructions: 'Upload PNG, JPG, or brand PDF.', item_type: 'file', required: true },
+      { title: 'Homepage & About Copy Document', instructions: 'Upload DOCX/PDF or text document.', item_type: 'file', required: true },
       { title: 'Domain Registrar & Hosting Provider', instructions: 'Share registrar name (e.g., Cloudflare, Namecheap) and technical contact.', item_type: 'text', required: true },
       { title: 'Project Scope & Milestone Deposit Approval', instructions: 'Confirm deliverables and 50% deposit authorization.', item_type: 'signoff', required: true }
     ]
@@ -54,21 +53,25 @@ const PRESET_TEMPLATES = [
   }
 ];
 
-export function initDatabase(config) {
+export async function initDatabase(config) {
   fs.mkdirSync(config.dataDir, { recursive: true });
-  fs.mkdirSync(config.uploadsDir, { recursive: true });
+  if (config.storageDriver === 'local') {
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+  }
 
-  const db = new DatabaseSync(config.dbPath);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
+  const db = createDbAdapter(config);
 
-  db.exec(`
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS workspaces (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       slug TEXT NOT NULL,
       plan TEXT NOT NULL DEFAULT 'free',
       brand_color TEXT NOT NULL DEFAULT '#0D9488',
+      subscription_status TEXT NOT NULL DEFAULT 'free',
+      subscription_provider TEXT NOT NULL DEFAULT '',
+      subscription_id TEXT NOT NULL DEFAULT '',
+      current_period_end TEXT,
       created_at TEXT NOT NULL
     );
 
@@ -141,9 +144,17 @@ export function initDatabase(config) {
       item_id TEXT NOT NULL,
       original_name TEXT NOT NULL,
       stored_name TEXT NOT NULL,
+      storage_driver TEXT NOT NULL DEFAULT 'local',
       mime_type TEXT NOT NULL,
       size_bytes INTEGER NOT NULL,
       sha256 TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS file_blobs (
+      file_id TEXT PRIMARY KEY REFERENCES uploaded_files(id) ON DELETE CASCADE,
+      workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      data_base64 TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
 
@@ -161,6 +172,7 @@ export function initDatabase(config) {
       file_id TEXT REFERENCES uploaded_files(id) ON DELETE SET NULL,
       expires_on TEXT,
       reviewer_note TEXT NOT NULL DEFAULT '',
+      submitted_ip TEXT NOT NULL DEFAULT '',
       submitted_at TEXT,
       reviewed_at TEXT
     );
@@ -178,6 +190,30 @@ export function initDatabase(config) {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS billing_transactions (
+      id TEXT PRIMARY KEY,
+      workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      external_event_id TEXT NOT NULL,
+      external_subscription_id TEXT NOT NULL DEFAULT '',
+      plan TEXT NOT NULL,
+      amount_cents INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'USD',
+      status TEXT NOT NULL,
+      is_sandbox INTEGER NOT NULL DEFAULT 0,
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS webhook_events (
+      id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL,
+      external_event_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      processed_at TEXT NOT NULL,
+      UNIQUE(provider, external_event_id)
+    );
+
     CREATE TABLE IF NOT EXISTS analytics_events (
       id TEXT PRIMARY KEY,
       workspace_id TEXT,
@@ -192,15 +228,16 @@ export function initDatabase(config) {
     CREATE INDEX IF NOT EXISTS idx_packet_items_packet ON packet_items(packet_id, sort_order);
     CREATE INDEX IF NOT EXISTS idx_reminder_logs_ws ON reminder_logs(workspace_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_analytics_ws ON analytics_events(workspace_id, event_name, created_at);
+    CREATE INDEX IF NOT EXISTS idx_billing_tx_ws ON billing_transactions(workspace_id, created_at);
   `);
 
-  const upsertTemplate = db.prepare(`
-    INSERT OR IGNORE INTO templates (id, workspace_id, name, category, description, items_json, created_at)
-    VALUES (?, NULL, ?, ?, ?, ?, ?)
-  `);
   const now = new Date().toISOString();
   for (const tpl of PRESET_TEMPLATES) {
-    upsertTemplate.run(tpl.id, tpl.name, tpl.category, tpl.description, JSON.stringify(tpl.items), now);
+    await db.run(
+      `INSERT OR IGNORE INTO templates (id, workspace_id, name, category, description, items_json, created_at)
+       VALUES (?, NULL, ?, ?, ?, ?, ?)`,
+      [tpl.id, tpl.name, tpl.category, tpl.description, JSON.stringify(tpl.items), now]
+    );
   }
 
   return db;

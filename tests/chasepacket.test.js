@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from '../src/server.js';
+import { exportFullBackup } from '../scripts/backup.js';
+import { restoreFullBackup } from '../scripts/restore.js';
 
 function createMultipartPayload(fields = {}, file = null) {
   const boundary = '----ChasePacketTestBoundary7e12';
@@ -37,14 +40,14 @@ function extractCookie(setCookieHeader, name) {
   return '';
 }
 
-async function startTestServer({ allowDirectPlanSwitch = false } = {}) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chasepacket-test-'));
-  const app = createAppServer({
+async function startTestServer(extra = {}) {
+  const tmpDir = extra.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), 'chasepacket-test-'));
+  const app = await createAppServer({
     port: 0,
     host: '127.0.0.1',
     dataDir: tmpDir,
     reminderPollMs: 0,
-    allowDirectPlanSwitch
+    ...extra
   });
   await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
   const addr = app.server.address();
@@ -53,9 +56,9 @@ async function startTestServer({ allowDirectPlanSwitch = false } = {}) {
     baseUrl,
     tmpDir,
     app,
-    cleanup() {
+    cleanup({ keepDir = false } = {}) {
       app.close();
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      if (!keepDir) fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   };
 }
@@ -69,7 +72,7 @@ test('End-to-end SaaS flows, security isolation, portal uploads, PIN lock, and c
   assert.equal(healthRes.status, 200);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.db, 'connected');
+  assert.equal(health.db, 'sqlite_local');
 
   const landingRes = await fetch(`${ctx.baseUrl}/`);
   assert.equal(landingRes.status, 200);
@@ -409,7 +412,7 @@ test('Rate limiting, automated due-reminder scheduler, static routes, and traver
   const pkt = (await pktRes.json()).packet;
 
   // Force next_reminder_at into the past and run scheduler endpoint
-  ctx.app.db.prepare(`UPDATE packets SET next_reminder_at = '2020-01-01T00:00:00.000Z' WHERE id = ?`).run(pkt.id);
+  await ctx.app.db.run(`UPDATE packets SET next_reminder_at = '2020-01-01T00:00:00.000Z' WHERE id = ?`, [pkt.id]);
   const runRes = await fetch(`${ctx.baseUrl}/api/reminders/run`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRF-Token': csrf },
@@ -572,7 +575,8 @@ test('Regression suite: magic bytes, empty file update on expiring_doc, complete
   assert.equal(tplDel.status, 200);
 
   // Delete packet removes uploaded file from disk
-  const wsId = ctx.app.db.prepare(`SELECT workspace_id FROM packets WHERE id = ?`).get(pkt.id).workspace_id;
+  const pktRow = await ctx.app.db.get(`SELECT workspace_id FROM packets WHERE id = ?`, [pkt.id]);
+  const wsId = pktRow.workspace_id;
   const uploadDir = path.join(ctx.tmpDir, 'uploads', wsId);
   assert.equal(fs.readdirSync(uploadDir).length, 1);
   const delPkt = await fetch(`${ctx.baseUrl}/api/packets/${pkt.id}`, {
@@ -581,4 +585,189 @@ test('Regression suite: magic bytes, empty file update on expiring_doc, complete
   });
   assert.equal(delPkt.status, 200);
   assert.equal(fs.readdirSync(uploadDir).length, 0);
+});
+
+test('Phase 2-9: db_blob restart persistence, backup/restore checksums, billing webhooks, and SEO routes', async (t) => {
+  const sharedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chasepacket-persist-'));
+  const backupFile = path.join(sharedDir, 'backup.json');
+  t.after(() => fs.rmSync(sharedDir, { recursive: true, force: true }));
+
+  const webhookSecret = 'whsec_test_secret_123';
+  const ctx1 = await startTestServer({
+    dataDir: sharedDir,
+    storageDriver: 'db_blob',
+    billingMode: 'sandbox',
+    billingWebhookSecret: webhookSecret
+  });
+  let ctx1Closed = false;
+  t.after(() => { if (!ctx1Closed) ctx1.cleanup({ keepDir: true }); });
+
+  // SEO pages, sitemap, robots
+  for (const r of ['/for/bookkeepers', '/for/agencies', '/compare/content-snare-alternative', '/sitemap.xml', '/robots.txt']) {
+    const res = await fetch(`${ctx1.baseUrl}${r}`);
+    assert.equal(res.status, 200, `Expected 200 for ${r}`);
+  }
+
+  const reg = await fetch(`${ctx1.baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'persist@firm.test',
+      password: 'StrongPassword123!',
+      full_name: 'Persist User',
+      workspace_name: 'Persist Firm'
+    })
+  });
+  const cookie = extractCookie(reg.headers.getSetCookie(), '__cp_session');
+  const regData = await reg.json();
+  const csrf = regData.csrfToken;
+  const wsId = regData.workspace.id;
+
+  // Demo packet creation
+  const demoRes = await fetch(`${ctx1.baseUrl}/api/packets/demo`, {
+    method: 'POST',
+    headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(demoRes.status, 201);
+  const demoPkt = (await demoRes.json()).packet;
+
+  // Upload binary PDF stored in db_blob (not local disk)
+  const pdfBuf = Buffer.from('%PDF-1.4\npersistent-blob-content\n%%EOF\n');
+  const upPayload = createMultipartPayload({}, { fieldName: 'file', filename: 'persist.pdf', mimeType: 'application/pdf', buffer: pdfBuf });
+  const upRes = await fetch(`${ctx1.baseUrl}/api/portal/${demoPkt.portal_token}/items/${demoPkt.items[0].id}/submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': upPayload.contentType },
+    body: upPayload.body
+  });
+  assert.equal(upRes.status, 200);
+  const fileId = (await upRes.json()).item.file_id;
+  assert.equal(fs.existsSync(path.join(sharedDir, 'uploads')), false);
+
+  // Billing webhook lifecycle (sandbox HMAC)
+  const sendSignedWebhook = async (payloadObj) => {
+    const raw = JSON.stringify(payloadObj);
+    const sig = crypto.createHmac('sha256', webhookSecret).update(raw).digest('hex');
+    return fetch(`${ctx1.baseUrl}/api/billing/webhooks/sandbox`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-ChasePacket-Signature': sig },
+      body: raw
+    });
+  };
+
+  // Invalid signature rejected
+  const badSigRes = await fetch(`${ctx1.baseUrl}/api/billing/webhooks/sandbox`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-ChasePacket-Signature': 'bad' },
+    body: '{}'
+  });
+  assert.equal(badSigRes.status, 401);
+
+  // Subscription active -> upgrades to solo
+  const actRes = await sendSignedWebhook({
+    id: 'evt_act_1',
+    type: 'subscription.active',
+    workspace_id: wsId,
+    plan: 'solo',
+    subscription_id: 'sub_1',
+    amount_cents: 2900,
+    currency: 'USD'
+  });
+  assert.equal(actRes.status, 200);
+  assert.equal((await actRes.json()).plan, 'solo');
+
+  // Duplicate webhook idempotency
+  const dupRes = await sendSignedWebhook({
+    id: 'evt_act_1',
+    type: 'subscription.active',
+    workspace_id: wsId,
+    plan: 'solo',
+    subscription_id: 'sub_1',
+    amount_cents: 2900,
+    currency: 'USD'
+  });
+  assert.equal((await dupRes.json()).duplicate, true);
+
+  // Payment failed -> past_due
+  const failRes = await sendSignedWebhook({
+    id: 'evt_fail_1',
+    type: 'payment.failed',
+    workspace_id: wsId,
+    plan: 'solo',
+    amount_cents: 2900
+  });
+  assert.equal(failRes.status, 200);
+
+  // Cancelled then Expired -> reverts to free
+  const canRes = await sendSignedWebhook({ id: 'evt_can_1', type: 'subscription.cancelled', workspace_id: wsId });
+  assert.equal(canRes.status, 200);
+  const expRes = await sendSignedWebhook({ id: 'evt_exp_1', type: 'subscription.expired', workspace_id: wsId });
+  assert.equal((await expRes.json()).plan, 'free');
+
+  // Verify sandbox transactions do NOT inflate actualLiveMrrUsd
+  const analyticsJson = await (await fetch(`${ctx1.baseUrl}/api/analytics/summary`, { headers: { Cookie: cookie } })).json();
+  assert.equal(analyticsJson.analytics.businessActuals.actualLiveMrrUsd, 0);
+
+  // Export verified backup before shutdown
+  const bkpMeta = await exportFullBackup({ db: ctx1.app.db, config: ctx1.app.config, outPath: backupFile });
+  assert.equal(bkpMeta.blobCount, 1);
+  ctx1Closed = true;
+  ctx1.cleanup({ keepDir: true });
+
+  // Restart server against same DB and verify uploaded blob persists
+  const ctx2 = await startTestServer({ dataDir: sharedDir, storageDriver: 'db_blob' });
+  let ctx2Closed = false;
+  t.after(() => { if (!ctx2Closed) ctx2.cleanup({ keepDir: true }); });
+  const dlAfterRestart = await fetch(`${ctx2.baseUrl}/api/files/${fileId}/download`, { headers: { Cookie: cookie } });
+  assert.equal(dlAfterRestart.status, 200);
+  assert.deepEqual(Buffer.from(await dlAfterRestart.arrayBuffer()), pdfBuf);
+  ctx2Closed = true;
+  ctx2.cleanup({ keepDir: true });
+
+  // Restore backup into completely fresh database directory & verify exact binary recovery
+  const restoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chasepacket-restore-'));
+  t.after(() => fs.rmSync(restoreDir, { recursive: true, force: true }));
+  const ctx3 = await startTestServer({ dataDir: restoreDir, storageDriver: 'db_blob' });
+  t.after(() => ctx3.cleanup());
+  const restoreOut = await restoreFullBackup({ db: ctx3.app.db, config: ctx3.app.config, backupPath: backupFile });
+  assert.equal(restoreOut.restoredBlobs, 1);
+
+  // Sessions are intentionally excluded from backups; user authenticates against restored DB
+  const loginRestored = await fetch(`${ctx3.baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'persist@firm.test', password: 'StrongPassword123!' })
+  });
+  assert.equal(loginRestored.status, 200);
+  const restoredCookie = extractCookie(loginRestored.headers.getSetCookie(), '__cp_session');
+
+  const dlRestored = await fetch(`${ctx3.baseUrl}/api/files/${fileId}/download`, { headers: { Cookie: restoredCookie } });
+  assert.equal(dlRestored.status, 200);
+  assert.deepEqual(Buffer.from(await dlRestored.arrayBuffer()), pdfBuf);
+
+  // Cross-driver restore: restore db_blob backup onto a local-disk server and verify file download
+  const localRestoreDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chasepacket-local-restore-'));
+  t.after(() => fs.rmSync(localRestoreDir, { recursive: true, force: true }));
+  const ctxLocal = await startTestServer({ dataDir: localRestoreDir, storageDriver: 'local' });
+  t.after(() => ctxLocal.cleanup());
+  const localOut = await restoreFullBackup({ db: ctxLocal.app.db, config: ctxLocal.app.config, backupPath: backupFile });
+  assert.equal(localOut.restoredBlobs, 1);
+
+  const loginLocal = await fetch(`${ctxLocal.baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'persist@firm.test', password: 'StrongPassword123!' })
+  });
+  const localCookie = extractCookie(loginLocal.headers.getSetCookie(), '__cp_session');
+  const dlCrossDriver = await fetch(`${ctxLocal.baseUrl}/api/files/${fileId}/download`, { headers: { Cookie: localCookie } });
+  assert.equal(dlCrossDriver.status, 200);
+  assert.deepEqual(Buffer.from(await dlCrossDriver.arrayBuffer()), pdfBuf);
+
+  // Sandbox webhook must return 404 when billingMode !== 'sandbox'
+  const disabledWebhook = await fetch(`${ctxLocal.baseUrl}/api/billing/webhooks/sandbox`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(disabledWebhook.status, 404);
 });

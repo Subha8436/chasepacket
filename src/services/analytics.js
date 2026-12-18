@@ -1,66 +1,94 @@
 import { newId } from '../db/database.js';
+import { PLAN_LIMITS } from '../config.js';
 
 export const ALLOWED_PUBLIC_EVENTS = new Set([
   'landing_view',
+  'seo_page_view',
   'cta_click',
   'pricing_view',
   'docs_view',
   'portal_referral_click'
 ]);
 
-export function trackEvent(db, { workspaceId = null, packetId = null, eventName, metadata = {} }) {
+export async function trackEvent(db, { workspaceId = null, packetId = null, eventName, metadata = {} }) {
   const cleanName = String(eventName || '').slice(0, 64);
   if (!cleanName) return;
-  db.prepare(`
-    INSERT INTO analytics_events (id, workspace_id, packet_id, event_name, metadata_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(newId('evt'), workspaceId, packetId, cleanName, JSON.stringify(metadata).slice(0, 1000), new Date().toISOString());
+  await db.run(
+    `INSERT INTO analytics_events (id, workspace_id, packet_id, event_name, metadata_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [newId('evt'), workspaceId, packetId, cleanName, JSON.stringify(metadata).slice(0, 1000), new Date().toISOString()]
+  );
 }
 
-export function getWorkspaceAnalytics(db, workspaceId) {
-  const countsRows = db.prepare(`
-    SELECT event_name, COUNT(*) as cnt
-    FROM analytics_events
-    WHERE workspace_id = ?
-    GROUP BY event_name
-  `).all(workspaceId);
+export async function getWorkspaceAnalytics(db, workspaceId) {
+  const countsRows = await db.all(
+    `SELECT event_name, COUNT(*) as cnt FROM analytics_events WHERE workspace_id = ? GROUP BY event_name`,
+    [workspaceId]
+  );
 
   const events = {};
   for (const row of countsRows) {
     events[row.event_name] = Number(row.cnt);
   }
 
-  const packetStats = db.prepare(`
-    SELECT
+  const publicCountsRows = await db.all(
+    `SELECT event_name, COUNT(*) as cnt FROM analytics_events WHERE workspace_id IS NULL GROUP BY event_name`
+  );
+  const publicFunnel = {};
+  for (const row of publicCountsRows) {
+    publicFunnel[row.event_name] = Number(row.cnt);
+  }
+
+  const packetStats = await db.get(
+    `SELECT
       COUNT(*) as total_packets,
       SUM(CASE WHEN status IN ('sent', 'in_progress') THEN 1 ELSE 0 END) as active_packets,
       SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_packets,
       SUM(CASE WHEN payment_status = 'paid' THEN payment_amount_cents ELSE 0 END) as tracked_paid_cents,
       SUM(CASE WHEN payment_status = 'pending' THEN payment_amount_cents ELSE 0 END) as tracked_pending_cents
     FROM packets
-    WHERE workspace_id = ? AND status != 'archived'
-  `).get(workspaceId);
+    WHERE workspace_id = ? AND status != 'archived'`,
+    [workspaceId]
+  );
 
-  const expiringSoon = db.prepare(`
-    SELECT pi.id, pi.title, pi.expires_on, p.id as packet_id, p.title as packet_title, c.name as client_name
-    FROM packet_items pi
-    JOIN packets p ON p.id = pi.packet_id
-    JOIN clients c ON c.id = p.client_id
-    WHERE pi.workspace_id = ?
-      AND pi.item_type = 'expiring_doc'
-      AND pi.expires_on IS NOT NULL
-      AND pi.expires_on != ''
-      AND p.status != 'archived'
-    ORDER BY pi.expires_on ASC
-    LIMIT 10
-  `).all(workspaceId);
+  const expiringSoon = await db.all(
+    `SELECT pi.id, pi.title, pi.expires_on, p.id as packet_id, p.title as packet_title, c.name as client_name
+     FROM packet_items pi
+     JOIN packets p ON p.id = pi.packet_id
+     JOIN clients c ON c.id = p.client_id
+     WHERE pi.workspace_id = ?
+       AND pi.item_type = 'expiring_doc'
+       AND pi.expires_on IS NOT NULL
+       AND pi.expires_on != ''
+       AND p.status != 'archived'
+     ORDER BY pi.expires_on ASC
+     LIMIT 10`,
+    [workspaceId]
+  );
 
-  const reminderCount = db.prepare(`
-    SELECT COUNT(*) as total FROM reminder_logs WHERE workspace_id = ?
-  `).get(workspaceId);
+  const reminderCount = await db.get(
+    `SELECT COUNT(*) as total FROM reminder_logs WHERE workspace_id = ?`,
+    [workspaceId]
+  );
+
+  // Real platform-wide live subscription stats (explicitly excludes is_sandbox = 1)
+  const livePaidWorkspaces = await db.all(
+    `SELECT plan FROM workspaces WHERE subscription_status = 'active' AND plan != 'free'`
+  );
+  const liveSandboxCheck = await db.get(
+    `SELECT COUNT(*) as live_tx FROM billing_transactions WHERE status = 'succeeded' AND is_sandbox = 0`
+  );
+  const hasLiveTx = Number(liveSandboxCheck?.live_tx || 0) > 0;
+  let actualLiveMrrUsd = 0;
+  if (hasLiveTx) {
+    for (const w of livePaidWorkspaces) {
+      actualLiveMrrUsd += PLAN_LIMITS[w.plan]?.monthlyPriceUsd || 0;
+    }
+  }
 
   return {
     events,
+    publicFunnel,
     packets: {
       total: Number(packetStats?.total_packets || 0),
       active: Number(packetStats?.active_packets || 0),
@@ -72,6 +100,10 @@ export function getWorkspaceAnalytics(db, workspaceId) {
       trackedPendingCents: Number(packetStats?.tracked_pending_cents || 0)
     },
     remindersSentOrLogged: Number(reminderCount?.total || 0),
-    expiringDocuments: expiringSoon
+    expiringDocuments: expiringSoon,
+    businessActuals: {
+      actualLiveMrrUsd,
+      liveSucceededTransactions: Number(liveSandboxCheck?.live_tx || 0)
+    }
   };
 }
