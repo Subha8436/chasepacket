@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.1] - 2026-12-18
+### Deployment & Launch Operations
+- Pinned Node `22.14.0` via `.node-version` and `render.yaml` (`NODE_VERSION`), set `BILLING_MODE=sandbox` with `generateValue: true` for `BILLING_WEBHOOK_SECRET`, and audited zero-paid-resource compliance.
+- Added [DEPLOYMENT_CHECKLIST.md](./DEPLOYMENT_CHECKLIST.md), [SMOKE_TEST_REPORT.md](./SMOKE_TEST_REPORT.md), and [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md) (5 real bookkeeping & boutique agency beta prospects).
+
 ## [1.1.0] - 2026-12-18
 ### Added
 - **Persistent Cloud Architecture:** Added `src/db/adapter.js` (`LocalSqliteAdapter` + `TursoHttpAdapter`) and `src/services/storage.js` (`local` + `db_blob` storage) so Render Free Tier restarts/redeploys retain all DB rows and uploaded files at ₹0 without a credit card.

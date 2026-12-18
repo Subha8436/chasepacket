@@ -9,6 +9,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22.14.0"
       - key: TRUST_PROXY
         value: "true"
       - key: COOKIE_SECURE
@@ -40,9 +42,9 @@ services:
       - key: SUPPORT_EMAIL
         sync: false
       - key: BILLING_MODE
-        value: disabled
+        value: sandbox
       - key: BILLING_WEBHOOK_SECRET
-        sync: false
+        generateValue: true
       - key: DODO_PAYMENTS_API_KEY
         sync: false
       - key: DODO_WEBHOOK_SECRET
