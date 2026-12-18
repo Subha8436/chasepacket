@@ -1,29 +1,28 @@
-# Smoke-Test Report — ChasePacket
+# Live Production Smoke-Test Report — ChasePacket
 
-**Status:** Pre-Deployment Baseline Verified; **Live Production Verification Pending** (awaiting Turso + Render provisioning).
-
----
-
-## 1. Pre-Deployment Verified Evidence (GitHub + Local)
-- **Repository:** `https://github.com/Subha8436/chasepacket` (`main` branch)
-- **GitHub Actions CI (Run `5029097...`):** Passed (`4/4` test suites, `0` failures on Ubuntu Node 22)
-- **Automated Test Suite (`npm test`):**
-  1. End-to-end SaaS auth, CSRF, cross-tenant IDOR isolation, Free-tier 3-packet limit, binary PDF upload & exact download, item revision/approval -> `completed`, PIN lock, analytics, JSON export, and workspace deletion — **PASS**
-  2. Rate limiting (`X-Forwarded-For` ignored by default + global PIN limit), automated due-reminder scheduler, static routes, traversal block — **PASS**
-  3. Magic-byte upload validation, `expiring_doc` empty-file date update, `409` completed lock, invalid date/amount `400` validation, disk cleanup — **PASS**
-  4. `db_blob` restart persistence, cross-driver backup/restore (`db_blob` -> `local`), HMAC-signed sandbox billing webhooks (`active`, duplicate `idempotency`, `payment.failed`, `cancelled`, `expired`), SEO routes (`/for/bookkeepers`, `/for/agencies`, `/compare/content-snare-alternative`, `/sitemap.xml`, `/robots.txt`) — **PASS**
-- **Dev SMTP Check (Ethereal Sandbox Only — NOT Production Evidence):** `smtp.ethereal.email:587` STARTTLS returned `delivery_status: 'sent'`. Production delivery via Resend/Brevo remains unverified until domain DNS + API key are added.
+**Public URL:** `https://chasepacket.onrender.com/`  
+**Tested At:** 2026-12-18T14:08 UTC (`uptimeSec: 607`)
 
 ---
 
-## 2. Live Production Smoke-Test Matrix (To Execute Immediately Post-Deploy)
+## 1. Live Production Verification Results (`https://chasepacket.onrender.com`)
 
-| Check | Target | Expected Result | Actual Result |
-|-------|--------|-----------------|---------------|
-| Healthcheck | `GET <URL>/health` | `200`, `db: "turso_http"`, `storage: "db_blob"`, `billingMode: "sandbox"` | *Pending deploy* |
-| Landing & SEO | `GET /`, `/for/bookkeepers`, `/for/agencies`, `/compare/content-snare-alternative` | `200` + telemetry `landing_view` / `seo_page_view` recorded | *Pending deploy* |
-| Auth & Session | Register + Login via `/app` over HTTPS | `201`/`200`, `Secure; HttpOnly` cookie set | *Pending deploy* |
-| Persistence Across Restart | Create packet → upload PDF via `/p/:token` → restart Render service → download file | Exact SHA-256 bytes returned after restart | *Pending deploy* |
-| Backup & Restore | Export Turso snapshot → restore to clean test DB | Exact checksum & blob recovery | *Pending deploy* |
-| Production Email | Send packet invite via Resend/Brevo to controlled inbox | Received in inbox (`delivery_status: "sent"`) | *Pending Resend/Brevo key* |
-| Sandbox Billing Webhook | Signed `POST /api/billing/webhooks/sandbox` (`active` → duplicate → `expired`) | Plan upgrades & expires; `actualLiveMrrUsd = 0` | *Pending deploy* |
+| # | Check | Status | Observed Evidence |
+|---|-------|--------|-------------------|
+| 1 | **Turso Connectivity** | **PASS** | `/health` returned `"db":"turso_http"`, `"storage":"db_blob"` |
+| 2 | **Health Endpoint** | **PASS** | `GET /health` → `HTTP 200`, `{"ok":true,"service":"chasepacket","db":"turso_http","storage":"db_blob","emailProvider":"outbox_audit_mode","billingMode":"disabled","uptimeSec":607}` |
+| 3 | **Registration & Login** | **PASS** | `POST /api/auth/register` (`usr_bf5f9eff719e5d3c`, `ws_385d58f22f9880f6`) → `201`; `POST /api/auth/login` → `200` + session cookie & CSRF token |
+| 4 | **Packet Creation** | **PASS** | `POST /api/packets` → `packet_ok=true`, 48-char cryptographic `portal_token`, `itm_c00bb58fde73414a` |
+| 5 | **Client Portal Access** | **PASS** | `GET /p/<token>` → `HTTP 200`; `GET /api/portal/<token>` → `ok=true locked=false items=1` |
+| 6 | **Document Upload & Download** | **PASS** | Multipart PDF upload (`fil_0b56f25901b13e66`) + authenticated download SHA-256 matched identically: `d7dd0115be8b79ae057b3f6ca0fcee578085ba6919dcb70e8643a2aff537d9b5` |
+| 7 | **Cleanup of Smoke Workspace** | **PASS** | `DELETE /api/workspace` → `{"ok":true}` |
+| 8 | **Restart Persistence** | **PENDING** | Awaiting Render service restart/redeploy after setting missing env vars |
+| 9 | **Production Email (Resend/Brevo)** | **PENDING** | Currently `"emailProvider":"outbox_audit_mode"` (no Resend/Brevo key set) |
+| 10 | **Sandbox Billing Webhook** | **PENDING** | Currently `"billingMode":"disabled"` (needs `BILLING_MODE=sandbox` + `BILLING_WEBHOOK_SECRET`) |
+
+---
+
+## 2. Missing / Misconfigured Render Environment Variables Detected Live
+1. **`APP_BASE_URL` (CRITICAL — Missing):** `GET /sitemap.xml` returned `<loc>http://localhost:10000/</loc>`. Must be set to `https://chasepacket.onrender.com/` so portal links in emails, sitemaps, and checkout redirects use the public HTTPS URL.
+2. **`BILLING_MODE` & `BILLING_WEBHOOK_SECRET`:** Currently `"disabled"`. Set `BILLING_MODE=sandbox` and a random `BILLING_WEBHOOK_SECRET` to verify checkout/webhook reconciliation without real charges.
+3. **`RESEND_API_KEY` or `BREVO_API_KEY` + `FROM_EMAIL`:** Currently unset (`outbox_audit_mode`). Required for verified production email delivery.
