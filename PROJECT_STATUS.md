@@ -1,15 +1,24 @@
 # Project Status — ChasePacket
 
 **Last Updated:** 2026-12-18  
-**Active Operator:** Antigravity (Chief Builder)  
-**Environment Note:** Termux Android (`aarch64`), Node `v26.13.1`, Python `3.14.10`. Standalone `codex` CLI binary is not installed in this environment; Antigravity will additionally spin up an independent review/QA subagent to challenge implementation, security, and tests per Section 9.
+**Active Operator:** Antigravity (Chief Builder) + Independent Security & QA Auditor subagent  
+**Latest Commit Target:** Full-stack v1.0 MVP + Independent Audit Fixes
 
-## Current Phase
-- **Phase 1 (Opportunity Discovery):** DONE — Evaluated 10 opportunities with cited research; rejected standalone invoice reminder SaaS; selected **ChasePacket** (Zero-Login Client Onboarding, Document Collection & Sign-Off Chasing SaaS).
-- **Phase 2 (Validation & Specs):** DONE — Completed `RESEARCH.md`, `PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `REVENUE_MODEL.md`, `MARKETING_PLAN.md`, `SECURITY_AUDIT.md`.
-- **Phase 3 (Product Development):** IN PROGRESS — Building full-stack Node.js + `node:sqlite` backend, auth, portal, review workflow, reminders, and analytics.
-- **Phase 4 (Launch Preparation):** PENDING — Landing page, pricing, onboarding docs, SEO content.
-- **Phase 5–7 (Acquisition, Monetization, Optimization):** PENDING — Preparing launch assets & live verification; zero fabricated revenue/customers.
+## Phase Progress
+- **Phase 1 — Opportunity Discovery:** DONE (`RESEARCH.md` — 10 opportunities scored, invoice reminder hypothesis evaluated and rejected as standalone).
+- **Phase 2 — Validation & Specs:** DONE (`PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `REVENUE_MODEL.md`, `MARKETING_PLAN.md`).
+- **Phase 3 — Product Development:** DONE — Full-stack Node.js v26 + `node:sqlite` + zero-dependency frontend/backend built and hardened.
+- **Phase 4 — Launch Preparation:** DONE — Landing page (`/`), workspace app (`/app`), zero-login portal (`/p/:token`), docs (`/docs`), draft privacy/terms, and funnel analytics ready.
+- **Phase 5–7 — Acquisition, Monetization & Optimization:** READY FOR OWNER LAUNCH AUTHORIZATION — Zero fabricated customers or revenue (`$0 MRR`, `0 paying customers`).
 
-## Active Blockers / Owner Actions Needed Before Live Commercial Launch
-- External domain purchase, Stripe/Razorpay merchant payout setup, and live email provider API key (Resend/Brevo free tier) require owner authorization per Section 6 ("do not spend money, purchase domains, create financial obligations... without explicit authorization").
+## Verification Evidence
+- `npm test`: **3/3 test suites passing** (end-to-end SaaS workflows, security isolation, magic-byte upload checks, PIN brute-force protection, scheduler, disk cleanup).
+- Live server startup (`src/server.js`) verified via `curl` on `/health` and `/`.
+- Independent Security & QA Auditor subagent review completed; all High/Medium findings resolved and verified.
+
+## Owner Actions Required to Go Live Commercially
+1. Review and customize entity/jurisdiction details in `public/privacy.html` and `public/terms.html`.
+2. Deploy to a ₹0 Node 22.5+ cloud host (e.g., Render / Fly.io) or connect domain/tunnel (do not deploy/purchase paid domains without owner approval).
+3. Configure `RESEND_API_KEY` + `FROM_EMAIL` (Resend free tier) for outbound reminder emails.
+4. Connect owner's Stripe or Razorpay Checkout links/webhooks before accepting paid subscriptions.
+5. Approve outbound community posts / warm outreach drafts in `MARKETING_PLAN.md`.

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Documentation &amp; Onboarding Guide — ChasePacket</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">ChasePacket</a>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/app">Workspace App</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container section" style="max-width: 860px;">
+    <h1>ChasePacket Onboarding &amp; Operator Guide</h1>
+    <p class="muted">Everything needed to launch your workspace, invite clients without logins, and self-host or deploy on free tiers.</p>
+
+    <div class="card" style="margin-bottom: 18px;">
+      <h2>1. 3-Minute Quickstart</h2>
+      <ol>
+        <li><strong>Register your workspace</strong> at <a href="/app?mode=register">/app</a>.</li>
+        <li><strong>Create a Packet</strong> from a preset template (Bookkeeping, Agency Website, Subcontractor COI, Consulting) or build your own checklist.</li>
+        <li><strong>Copy the Magic Portal Link</strong> (<span class="mono">/p/&lt;token&gt;</span>) and share it with your client.</li>
+        <li><strong>Review submissions</strong> in real time: download uploaded files securely, click <em>Approve</em>, or click <em>Request Revision</em> with a specific note.</li>
+      </ol>
+    </div>
+
+    <div class="card" style="margin-bottom: 18px;">
+      <h2>2. Security &amp; Zero-Login Portal Design</h2>
+      <ul>
+        <li>Each packet uses a 192-bit random unguessable token.</li>
+        <li>Optional 6-digit PIN protection hashes the PIN with <span class="mono">scrypt</span> and throttles failed attempts (max 5 attempts per 15 minutes).</li>
+        <li>Uploaded files are validated against size and extension allowlists, stored outside the static web root, and served only to authenticated workspace members via <span class="mono">Content-Disposition: attachment</span>.</li>
+        <li>Workspaces include one-click JSON export and permanent workspace deletion in <strong>Settings</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Email Delivery &amp; Free Hosting Setup</h2>
+      <p class="small muted">
+        Set <span class="mono">RESEND_API_KEY</span> and <span class="mono">FROM_EMAIL</span> in your environment to dispatch real emails via Resend's free tier (up to 3,000 emails/mo). When no mail API key is configured, reminders are recorded transparently in the <strong>Reminder Outbox</strong> tab with <span class="mono">logged_no_provider</span> status so you can copy/send manually without silent failures.
+      </p>
+      <p class="small muted">
+        Run locally or on any Node 22.5+ free hosting tier (Render, Fly.io, Railway) with <span class="mono">npm start</span>. Check server health at <a href="/health">/health</a>.
+      </p>
+    </div>
+  </main>
+</body>
+</html>

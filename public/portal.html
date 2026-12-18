@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Client Request Portal — ChasePacket</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span id="ws-dot" style="width: 14px; height: 14px; border-radius: 4px; background: #0D9488; display: inline-block;"></span>
+        <span id="ws-name">Client Portal</span>
+      </div>
+      <span class="badge badge-teal">Password-Free Portal</span>
+    </div>
+  </header>
+
+  <main class="container section" style="max-width: 780px; padding-top: 28px;">
+    <div id="portal-alert" class="hidden"></div>
+
+    <section id="pin-gate" class="card hidden" style="max-width: 440px; margin: 20px auto;">
+      <h2 style="margin-top: 0;">Enter 6-Digit Access PIN</h2>
+      <p class="small muted" id="pin-packet-meta">This request packet is protected with an access PIN.</p>
+      <form id="pin-form">
+        <div class="field">
+          <label for="pin-input">6-Digit PIN</label>
+          <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required />
+        </div>
+        <button class="btn btn-primary" type="submit" style="width: 100%;">Unlock Request Packet</button>
+      </form>
+    </section>
+
+    <section id="portal-main" class="hidden">
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="flex-between" style="margin-bottom: 8px;">
+          <div>
+            <div class="small muted" id="client-greeting">Prepared for Client</div>
+            <h1 id="packet-title" style="margin: 2px 0 6px; font-size: 1.5rem;">Loading...</h1>
+          </div>
+          <span id="packet-status-badge" class="badge badge-sent">Sent</span>
+        </div>
+        <p id="packet-desc" class="muted small" style="margin-top: 0;"></p>
+        <div class="flex-between small muted" style="margin-bottom: 6px;">
+          <span id="progress-label">0 of 0 completed</span>
+          <span id="due-label"></span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div id="scope-card" class="card hidden" style="margin-bottom: 18px;">
+        <h3 style="margin-top: 0; font-size: 1.05rem;">Scope &amp; Engagement Summary</h3>
+        <p id="scope-text" class="small muted" style="white-space: pre-wrap; margin-bottom: 0;"></p>
+      </div>
+
+      <div id="payment-card" class="card hidden" style="margin-bottom: 18px; border-color: #99f6e4;">
+        <div class="flex-between">
+          <div>
+            <h3 style="margin: 0 0 4px; font-size: 1.05rem;">Deposit / Payment Step</h3>
+            <div id="payment-amount-label" class="small muted"></div>
+          </div>
+          <span id="payment-status-badge" class="badge badge-pending">Pending</span>
+        </div>
+        <div id="payment-actions" style="margin-top: 12px;"></div>
+      </div>
+
+      <div id="items-list" style="display: grid; gap: 14px;"></div>
+
+      <div style="text-align: center; margin-top: 28px;" class="small muted">
+        Fast, password-free collection powered by <a href="/?ref=portal" target="_blank" rel="noopener">ChasePacket</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal.js" defer></script>
+</body>
+</html>

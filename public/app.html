@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Workspace — ChasePacket</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#0D9488" />
+          <path d="M8 14.5L12.2 18.5L20 10.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span id="nav-ws-name">ChasePacket</span>
+      </a>
+      <div id="nav-authed" class="flex-gap hidden">
+        <span id="nav-plan-badge" class="badge badge-teal">Free</span>
+        <span id="nav-usage" class="small muted"></span>
+        <button id="btn-new-packet-top" class="btn btn-primary btn-sm" type="button">+ New Packet</button>
+        <button id="btn-logout" class="btn btn-secondary btn-sm" type="button">Sign out</button>
+      </div>
+      <div id="nav-unauthed" class="flex-gap">
+        <a href="/docs" class="small">Docs</a>
+        <a href="/" class="small">Back to Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container section" style="padding-top: 24px;">
+    <div id="app-alert" class="hidden"></div>
+
+    <!-- Auth View -->
+    <section id="auth-view" class="hidden" style="max-width: 440px; margin: 24px auto;">
+      <div class="card">
+        <div class="tab-bar" style="margin-bottom: 16px;">
+          <button type="button" class="tab-btn active" id="tab-login">Sign In</button>
+          <button type="button" class="tab-btn" id="tab-register">Create Free Workspace</button>
+        </div>
+
+        <form id="login-form">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" required placeholder="you@firm.com" />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required minlength="8" />
+          </div>
+          <button class="btn btn-primary" type="submit" style="width: 100%;">Sign In</button>
+        </form>
+
+        <form id="register-form" class="hidden">
+          <div class="field">
+            <label for="reg-name">Your Full Name</label>
+            <input id="reg-name" type="text" required placeholder="Alex Rivera" />
+          </div>
+          <div class="field">
+            <label for="reg-ws">Business / Workspace Name</label>
+            <input id="reg-ws" type="text" required placeholder="Rivera Bookkeeping LLC" />
+          </div>
+          <div class="field">
+            <label for="reg-email">Work Email</label>
+            <input id="reg-email" type="email" required placeholder="alex@riverabooks.com" />
+          </div>
+          <div class="field">
+            <label for="reg-password">Password (8+ characters)</label>
+            <input id="reg-password" type="password" required minlength="8" />
+          </div>
+          <button class="btn btn-primary" type="submit" style="width: 100%;">Create Free Workspace</button>
+          <p class="help-text">Includes 3 free active packets, zero-login client portals, and preset templates.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboard-view" class="hidden">
+      <div id="onboarding-banner" class="card hidden" style="margin-bottom: 18px; border-color: #99f6e4; background: #f0fdfa;">
+        <div class="flex-between">
+          <div>
+            <strong>Quickstart Checklist</strong>
+            <div class="small muted" id="onboarding-steps-text"></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-onboarding-create">Create First Packet</button>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="packets">Packets</button>
+        <button type="button" class="tab-btn" data-tab="templates">Templates</button>
+        <button type="button" class="tab-btn" data-tab="clients">Clients</button>
+        <button type="button" class="tab-btn" data-tab="reminders">Reminder Outbox</button>
+        <button type="button" class="tab-btn" data-tab="analytics">Analytics</button>
+        <button type="button" class="tab-btn" data-tab="settings">Settings &amp; Plan</button>
+      </div>
+
+      <div id="panel-packets">
+        <div class="flex-between" style="margin-bottom: 14px;">
+          <div class="flex-gap">
+            <label class="small muted" for="filter-status">Filter:</label>
+            <select id="filter-status" style="padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);">
+              <option value="">All Active &amp; Completed</option>
+              <option value="sent">Sent</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="draft">Draft</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-new-packet-main">+ Create Packet</button>
+        </div>
+        <div id="packets-list" style="display: grid; gap: 12px;"></div>
+      </div>
+
+      <div id="panel-templates" class="hidden">
+        <div class="flex-between" style="margin-bottom: 14px;">
+          <h2 style="margin: 0; font-size: 1.25rem;">Reusable Packet Templates</h2>
+          <a href="/docs" class="small">View Guide</a>
+        </div>
+        <div class="card" style="margin-bottom: 16px;">
+          <h3 style="margin-top: 0;">Create Custom Template</h3>
+          <form id="custom-template-form">
+            <div class="grid-2">
+              <div class="field"><label>Template Name</label><input id="tpl-name" required placeholder="e.g. Monthly Retainer Kickoff" /></div>
+              <div class="field"><label>Category</label><input id="tpl-category" value="Custom" required /></div>
+            </div>
+            <div class="field"><label>First Checklist Item Title</label><input id="tpl-item-title" required placeholder="e.g. Signed Engagement Letter" /></div>
+            <button type="submit" class="btn btn-primary btn-sm">Save Custom Template</button>
+          </form>
+        </div>
+        <div id="templates-list" class="grid-2"></div>
+      </div>
+
+      <div id="panel-clients" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">Add Client</h3>
+            <form id="client-form">
+              <div class="field"><label>Client Name</label><input id="cli-name" required /></div>
+              <div class="field"><label>Email</label><input id="cli-email" type="email" required /></div>
+              <div class="field"><label>Company (optional)</label><input id="cli-company" /></div>
+              <button class="btn btn-primary btn-sm" type="submit">Save Client</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">Clients Directory</h3>
+            <div id="clients-list" style="display: grid; gap: 8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-reminders" class="hidden">
+        <div class="flex-between" style="margin-bottom: 14px;">
+          <div>
+            <h2 style="margin: 0; font-size: 1.25rem;">Reminder Outbox &amp; Audit Log</h2>
+            <p class="small muted" style="margin: 4px 0 0;">Every manual nudge and scheduled reminder is logged transparently below.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-run-reminders">Run Due Reminders Now</button>
+        </div>
+        <div id="reminders-list" class="card table-wrap"></div>
+      </div>
+
+      <div id="panel-analytics" class="hidden">
+        <div id="analytics-grid" class="grid-4" style="margin-bottom: 20px;"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">Upcoming Expiring Documents</h3>
+            <div id="expiring-list" class="small muted"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">Workspace Funnel Events</h3>
+            <div id="events-list" class="small muted"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-settings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">Workspace Branding</h3>
+            <form id="ws-settings-form">
+              <div class="field"><label>Workspace Name</label><input id="set-ws-name" required /></div>
+              <div class="field"><label>Portal Brand Color</label><input id="set-ws-color" type="color" value="#0D9488" style="height: 42px;" /></div>
+              <button class="btn btn-primary btn-sm" type="submit">Save Workspace</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">Plan &amp; Billing Readiness</h3>
+            <p class="small muted" id="plan-summary"></p>
+            <div class="alert alert-info small">
+              Live paid checkout requires owner-authorized Stripe / Razorpay payment links configured in deployment settings. Zero fake charges are processed here.
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 18px;">
+          <h3 style="margin-top: 0;">Data Ownership &amp; Privacy Controls</h3>
+          <div class="flex-gap">
+            <a class="btn btn-secondary btn-sm" href="/api/workspace/export">Export Workspace JSON</a>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-delete-ws">Permanently Delete Workspace</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Create Packet Modal -->
+  <div id="create-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="flex-between" style="margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 1.25rem;">Create Request Packet</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="close-create-modal">Close</button>
+      </div>
+      <form id="create-packet-form">
+        <div class="grid-2">
+          <div class="field">
+            <label>Start From Template</label>
+            <select id="cp-template"><option value="">Custom checklist</option></select>
+          </div>
+          <div class="field">
+            <label>Due Date</label>
+            <input id="cp-due" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Packet Title</label>
+          <input id="cp-title" required placeholder="e.g. Q1 Bookkeeping Onboarding — Acme Co" />
+        </div>
+        <div class="field">
+          <label>Select Existing Client (optional)</label>
+          <select id="cp-client-select"><option value="">New client (enter details below)</option></select>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Client Name</label><input id="cp-client-name" required placeholder="Jordan Lee" /></div>
+          <div class="field"><label>Client Email</label><input id="cp-client-email" type="email" required placeholder="jordan@acme.com" /></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Optional 6-Digit PIN (Solo+)</label><input id="cp-pin" maxlength="6" pattern="[0-9]{6}" placeholder="Leave blank" /></div>
+          <div class="field"><label>Deposit / Payment Link</label><input id="cp-pay-url" type="url" placeholder="https://buy.stripe.com/..." /></div>
+          <div class="field"><label>Deposit Amount ($)</label><input id="cp-pay-amount" type="number" min="0" step="0.01" placeholder="500.00" /></div>
+        </div>
+        <div class="field">
+          <label>Scope / Instructions Summary (optional)</label>
+          <textarea id="cp-scope" rows="2" placeholder="Deliverables summary or kickoff instructions..."></textarea>
+        </div>
+        <div class="field">
+          <div class="flex-between" style="margin-bottom: 8px;">
+            <label style="margin: 0;">Checklist Items</label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-add-item">+ Add Item</button>
+          </div>
+          <div id="cp-items-container" style="display: grid; gap: 8px;"></div>
+        </div>
+        <label class="flex-gap small" style="margin-bottom: 14px;">
+          <input type="checkbox" id="cp-send-now" checked />
+          <span>Dispatch / log initial invite reminder immediately</span>
+        </label>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create Packet &amp; Generate Magic Link</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Packet Detail & Review Modal -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="flex-between" style="margin-bottom: 10px;">
+        <h2 id="dm-title" style="margin: 0; font-size: 1.25rem;">Packet</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="close-detail-modal">Close</button>
+      </div>
+      <div id="dm-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
