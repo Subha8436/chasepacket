@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.2] - 2026-12-19
+### Beta Readiness & Acquisition (No New Features)
+- Added honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'` in `public/app.html` & `public/app.js`, plus mobile-safe copy fallback (`copyTextReliable`), **Copy Share Message**, **Share on WhatsApp**, and **Open in Email** actions inside packet review.
+- Added `overflow-wrap: anywhere` on `.alert` in `public/styles.css` so long portal URLs never overflow narrow mobile screens.
+- Replaced generic prospects with **5 verified Indian bookkeeping/CA & boutique agency businesses**, added 7-day zero-budget acquisition campaign, demo script, and KPI tracker in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md) and [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
+
 ## [1.1.1] - 2026-12-18
 ### Deployment & Launch Operations
 - Pinned Node `22.14.0` via `.node-version` and `render.yaml` (`NODE_VERSION`), set `BILLING_MODE=sandbox` with `generateValue: true` for `BILLING_WEBHOOK_SECRET`, and audited zero-paid-resource compliance.

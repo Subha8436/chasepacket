@@ -77,6 +77,10 @@
 
     <!-- Dashboard View -->
     <section id="dashboard-view" class="hidden">
+      <div id="email-mode-banner" class="alert alert-warn hidden" role="status">
+        <strong>Manual Sharing Mode:</strong> Automated email reminders are currently unavailable during beta. Use <strong>Copy Portal Link</strong>, <strong>Copy Message</strong>, or <strong>Share via WhatsApp / Email</strong> inside each packet to send the password-free link directly to your client.
+      </div>
+
       <div id="onboarding-banner" class="card hidden" style="margin-bottom: 18px; border-color: #99f6e4; background: #f0fdfa;">
         <div class="flex-between">
           <div>
@@ -263,7 +267,7 @@
         </div>
         <label class="flex-gap small" style="margin-bottom: 14px;">
           <input type="checkbox" id="cp-send-now" checked />
-          <span>Dispatch / log initial invite reminder immediately</span>
+          <span id="cp-send-now-label">Log initial invite in Reminder Outbox (copy &amp; share link manually when email is off)</span>
         </label>
         <button type="submit" class="btn btn-primary" style="width: 100%;">Create Packet &amp; Generate Magic Link</button>
       </form>

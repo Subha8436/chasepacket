@@ -150,6 +150,44 @@ function renderHeaderAndOnboarding() {
   } else {
     banner.classList.add('hidden');
   }
+
+  const emailBanner = document.getElementById('email-mode-banner');
+  const sendNowLabel = document.getElementById('cp-send-now-label');
+  const isManualEmail = !state.system || state.system.emailProvider === 'outbox_audit_mode';
+  if (emailBanner) emailBanner.classList.toggle('hidden', !isManualEmail);
+  if (sendNowLabel) {
+    sendNowLabel.textContent = isManualEmail
+      ? 'Log initial invite message in Reminder Outbox (manual sharing — automated email is currently off)'
+      : 'Send initial invite email immediately';
+  }
+}
+
+function buildShareText(packet, portalUrl) {
+  const pending = (packet.items || []).filter((i) => i.status === 'pending' || i.status === 'needs_revision');
+  const listLine = pending.length ? `\nRemaining items (${pending.length}): ${pending.slice(0, 5).map((i) => i.title).join(', ')}` : '';
+  return `Hi ${packet.client?.name || 'there'},\n\nPlease upload the requested details for "${packet.title}"${packet.due_date ? ` (due ${packet.due_date})` : ''} using this secure, password-free link:\n${portalUrl}${listLine}\n\nNo account or password required.`;
+}
+
+async function copyTextReliable(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 function renderPackets() {
@@ -181,8 +219,8 @@ function renderPackets() {
   listEl.querySelectorAll('.copy-link-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const url = btn.getAttribute('data-url');
-      try { await navigator.clipboard.writeText(url); } catch {}
-      showAlert(`Copied portal link: ${url}`, 'success');
+      const ok = await copyTextReliable(url);
+      showAlert(ok ? `Copied portal link: ${url}` : `Copy manually: ${url}`, ok ? 'success' : 'info');
     });
   });
 
@@ -482,17 +520,27 @@ async function openPacketDetail(packetId) {
       ? `<div>Payment: <strong>${esc(packet.payment_status)}</strong>${packet.payment_amount_cents ? ` ($${(packet.payment_amount_cents / 100).toFixed(2)})` : ''}${packet.payment_reference ? ` &bull; Ref: ${esc(packet.payment_reference)}` : ''}</div>`
       : '';
 
+    const shareMsg = buildShareText(packet, portalUrl);
+    const waHref = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
+    const mailHref = `mailto:${encodeURIComponent(packet.client?.email || '')}?subject=${encodeURIComponent(`Documents needed: ${packet.title}`)}&body=${encodeURIComponent(shareMsg)}`;
+    const isManualEmail = !state.system || state.system.emailProvider === 'outbox_audit_mode';
+
     const bodyEl = document.getElementById('dm-body');
     bodyEl.innerHTML = `
       <div class="alert alert-info">
-        <div><strong>Magic Client Link (No Login):</strong> <a href="${esc(portalUrl)}" target="_blank" rel="noopener">${esc(portalUrl)}</a></div>
+        <div><strong>Password-Free Client Link:</strong> <a href="${esc(portalUrl)}" target="_blank" rel="noopener">${esc(portalUrl)}</a></div>
         <div class="small">Client: ${esc(packet.client?.name)} (${esc(packet.client?.email)}) &bull; Progress: ${packet.progress.approved}/${packet.progress.total} approved</div>
         ${packet.due_date ? `<div class="small">Due: <strong>${esc(packet.due_date)}</strong>${packet.next_reminder_at ? ` &bull; Next auto-nudge: ${esc(packet.next_reminder_at.slice(0, 10))}` : ''}</div>` : ''}
         ${paymentLine}
       </div>
+      ${isManualEmail ? `<div class="alert alert-warn small"><strong>Manual Sharing Required:</strong> Automated email delivery is off during beta. Copy the link or message below to share via WhatsApp or your own email.</div>` : ''}
       ${packet.scope_summary ? `<div class="small muted" style="margin-bottom:12px; padding:10px; background:#f8fafc; border-radius:8px;"><strong>Scope:</strong> ${esc(packet.scope_summary)}</div>` : ''}
       <div class="flex-gap" style="margin-bottom: 14px;">
-        <button type="button" class="btn btn-primary btn-sm" id="dm-nudge-btn">Send / Log Nudge Now</button>
+        <button type="button" class="btn btn-primary btn-sm" id="dm-copy-link-btn">Copy Portal Link</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="dm-copy-msg-btn">Copy Share Message</button>
+        <a class="btn btn-secondary btn-sm" href="${esc(waHref)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <a class="btn btn-secondary btn-sm" href="${esc(mailHref)}">Open in Email</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="dm-nudge-btn">${isManualEmail ? 'Log Reminder' : 'Send Nudge Now'}</button>
         ${packet.status !== 'archived' ? `<button type="button" class="btn btn-danger-outline btn-sm" id="dm-archive-btn">Archive Packet</button>` : ''}
       </div>
       <div style="display: grid; gap: 10px;">
@@ -526,6 +574,16 @@ async function openPacketDetail(packetId) {
         </div>
       ` : ''}
     `;
+
+    document.getElementById('dm-copy-link-btn').addEventListener('click', async () => {
+      const ok = await copyTextReliable(portalUrl);
+      showAlert(ok ? `Copied portal link: ${portalUrl}` : `Copy manually: ${portalUrl}`, ok ? 'success' : 'info');
+    });
+
+    document.getElementById('dm-copy-msg-btn').addEventListener('click', async () => {
+      const ok = await copyTextReliable(shareMsg);
+      showAlert(ok ? 'Copied ready-to-send client message (link included).' : 'Could not auto-copy; please use Copy Portal Link.', ok ? 'success' : 'info');
+    });
 
     document.getElementById('dm-nudge-btn').addEventListener('click', async () => {
       try {
@@ -698,6 +756,7 @@ async function refreshDashboardData() {
   state.user = meData.user;
   state.workspace = meData.workspace;
   state.usage = meData.usage;
+  state.system = meData.system || null;
   state.packets = pktData.packets;
   state.templates = tplData.templates;
   state.clients = cliData.clients;

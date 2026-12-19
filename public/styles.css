@@ -180,6 +180,8 @@ a:hover { text-decoration: underline; }
   font-size: 0.875rem;
   margin-bottom: 14px;
   border: 1px solid transparent;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .alert-error { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
 .alert-success { background: var(--success-soft); color: var(--success); border-color: #bbf7d0; }

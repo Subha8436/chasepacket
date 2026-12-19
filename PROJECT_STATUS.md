@@ -1,22 +1,22 @@
 # Project Status — ChasePacket
 
 **Last Updated:** 2026-12-19  
-**Public URL:** `https://chasepacket.onrender.com/`
+**Public URL:** `https://chasepacket.onrender.com/`  
+**Current Focus:** First 5 Beta Businesses (Development Frozen — Customer Acquisition Mode)
 
-## Live Production Status
-- **Hosting & Persistent DB:** **VERIFIED LIVE** — Render Web Service + Turso (`db: "turso_http"`, `storage: "db_blob"`) passed full live E2E tests **and overnight restart persistence** (details in `SMOKE_TEST_REPORT.md`).
-- **`APP_BASE_URL`:** **VERIFIED** (`https://chasepacket.onrender.com/` active in `/sitemap.xml`).
-- **Tests & CI:** **GREEN** (`npm test`: `4/4` pass; GitHub Actions CI green on `42bff90`).
-- **Billing:** `disabled` (live payments intentionally kept off).
-- **Email:** `outbox_audit_mode` (awaiting owner's Resend/Brevo API key + verified DNS before claiming live email delivery or launching outreach).
+## Readiness & Acquisition Status
+- **Live Hosting & Persistence:** **VERIFIED** (`turso_http` + `db_blob` survived overnight Render restart).
+- **Manual Sharing Workflow:** **UPDATED** — Dashboard now displays an explicit **Manual Sharing Mode** banner when automated email is off (`outbox_audit_mode`), plus mobile-safe copy fallback, **Copy Share Message**, **Share on WhatsApp**, and **Open in Email** links.
+- **5 Indian Beta Prospects Researched:** **DONE** — Sidhi & Associates, N D Savla & Associates, GK Digital, WebClaw, Flowdojo (`OUTREACH_CAMPAIGN.md`). Reserve: B.C. Shetty & Co.
+- **7-Day Zero-Budget Campaign & Demo Script:** **DONE** (`OUTREACH_CAMPAIGN.md`).
+- **Beta Onboarding Guide:** **DONE** (`BETA_ONBOARDING_GUIDE.md`).
+- **Mobile Testing:** CSS responsive breakpoints (`<860px` single-column grids, `overflow-wrap: anywhere` on long URLs, viewport meta tags on all pages) audited; owner spot-check on physical Android browser recommended before Day 1 sends.
 
-## Remaining Owner Actions Before Beta Outreach
-1. Spot-check Render runtime logs (**Render Dashboard → `chasepacket` → Logs**).
-2. *(Optional for sandbox billing test)* Set `BILLING_MODE=sandbox` + `BILLING_WEBHOOK_SECRET` in Render Environment.
-3. Add `RESEND_API_KEY` or `BREVO_API_KEY` + `FROM_EMAIL` (with verified SPF/DKIM domain) to activate real client emails.
-4. Approve sending the 5 personalized beta drafts in `OUTREACH_CAMPAIGN.md`.
-
-## Current Actual Metrics
-- **Beta Prospects Contacted:** `0`
-- **Paying Customers:** `0`
-- **Actual Revenue / Live MRR:** `$0`
+## Live Actual Metrics (Zero Fabricated Numbers)
+- **Qualified Prospects Researched:** `5`
+- **Outreach Messages Sent:** `0` *(awaiting owner authorization)*
+- **Demo Requests:** `0`
+- **Real Beta Registrations:** `0`
+- **Activated Workspaces:** `0`
+- **Completed Client Packets:** `0`
+- **Paying Customers / Revenue:** `0 / $0`
