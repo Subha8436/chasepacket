@@ -543,6 +543,7 @@ async function openPacketDetail(packetId) {
         <button type="button" class="btn btn-secondary btn-sm" id="dm-nudge-btn">${isManualEmail ? 'Log Reminder' : 'Send Nudge Now'}</button>
         ${packet.status !== 'archived' ? `<button type="button" class="btn btn-danger-outline btn-sm" id="dm-archive-btn">Archive Packet</button>` : ''}
       </div>
+      <div id="dm-feedback" class="alert alert-success small hidden" role="status"></div>
       <div style="display: grid; gap: 10px;">
         ${packet.items.map((it) => `
           <div style="border:1px solid var(--border); border-radius:9px; padding:12px;">
@@ -575,23 +576,31 @@ async function openPacketDetail(packetId) {
       ` : ''}
     `;
 
+    const showModalFeedback = (msg, type = 'success') => {
+      const fb = document.getElementById('dm-feedback');
+      if (!fb) return showAlert(msg, type);
+      fb.className = `alert alert-${type} small`;
+      fb.textContent = msg;
+      fb.classList.remove('hidden');
+    };
+
     document.getElementById('dm-copy-link-btn').addEventListener('click', async () => {
       const ok = await copyTextReliable(portalUrl);
-      showAlert(ok ? `Copied portal link: ${portalUrl}` : `Copy manually: ${portalUrl}`, ok ? 'success' : 'info');
+      showModalFeedback(ok ? 'Portal link copied! Paste it in WhatsApp, SMS, or email.' : `Copy manually: ${portalUrl}`, ok ? 'success' : 'info');
     });
 
     document.getElementById('dm-copy-msg-btn').addEventListener('click', async () => {
       const ok = await copyTextReliable(shareMsg);
-      showAlert(ok ? 'Copied ready-to-send client message (link included).' : 'Could not auto-copy; please use Copy Portal Link.', ok ? 'success' : 'info');
+      showModalFeedback(ok ? 'Ready-to-send client message copied (includes portal link).' : 'Could not auto-copy; please tap and hold the link above.', ok ? 'success' : 'info');
     });
 
     document.getElementById('dm-nudge-btn').addEventListener('click', async () => {
       try {
         const res = await apiFetch(`/api/packets/${packet.id}/remind`, { method: 'POST', body: '{}' });
-        showAlert(`Reminder logged (${res.reminder.delivery_status}) for ${res.reminder.recipient_email}.`, 'success');
         await openPacketDetail(packet.id);
+        showModalFeedback(`Reminder logged (${res.reminder.delivery_status}) for ${res.reminder.recipient_email}.`, 'success');
       } catch (err) {
-        showAlert(err.message);
+        showModalFeedback(err.message, 'error');
       }
     });
 
