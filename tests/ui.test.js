@@ -133,6 +133,7 @@ test('Growth/SEO: OG + canonical meta tags present, India GST template seeded, a
   const app = await createAppServer({
     dbPath: path.join(tmpDir, 'ref.sqlite'),
     uploadDir: path.join(tmpDir, 'uploads'),
+    adminEmail: 'owner@chasepacket.test',
     reminderPollMs: 0,
     port: 0
   });
@@ -148,6 +149,7 @@ test('Growth/SEO: OG + canonical meta tags present, India GST template seeded, a
     });
     assert.equal(trk.status, 200);
 
+    // Regular tenant must NOT see platform-wide referralSources or publicFunnel
     const reg = await fetch(`${base}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -166,10 +168,26 @@ test('Growth/SEO: OG + canonical meta tags present, India GST template seeded, a
     const tplJson = await tplRes.json();
     assert.ok(tplJson.templates.some((t) => t.id === 'tpl_india_gst_monthly'), 'Expected India GST preset template');
 
-    const analyticsRes = await fetch(`${base}/api/analytics/summary`, { headers: { Cookie: cookie } });
-    const analyticsJson = await analyticsRes.json();
-    assert.equal(analyticsJson.analytics.referralSources.beta_sidhi, 1, 'Expected exact sanitized ref match from signup');
-    assert.equal(analyticsJson.analytics.referralSources.beta_sidhiscript, 1, 'Expected sanitized tracking ref tag');
+    const tenantAnalytics = await (await fetch(`${base}/api/analytics/summary`, { headers: { Cookie: cookie } })).json();
+    assert.deepEqual(tenantAnalytics.analytics.referralSources, {}, 'Regular tenant must not see prospect referralSources');
+    assert.deepEqual(tenantAnalytics.analytics.publicFunnel, {}, 'Regular tenant must not see global publicFunnel');
+
+    // Configured ADMIN_EMAIL sees platform-wide attribution
+    const adminReg = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: 'Platform Owner',
+        workspace_name: 'ChasePacket HQ',
+        email: 'owner@chasepacket.test',
+        password: 'strongpassword123'
+      })
+    });
+    assert.equal(adminReg.status, 201);
+    const adminCookie = (adminReg.headers.get('set-cookie') || '').split(';')[0];
+    const adminAnalytics = await (await fetch(`${base}/api/analytics/summary`, { headers: { Cookie: adminCookie } })).json();
+    assert.equal(adminAnalytics.analytics.referralSources.beta_sidhi, 1, 'Expected exact sanitized ref match from signup');
+    assert.equal(adminAnalytics.analytics.referralSources.beta_sidhiscript, 1, 'Expected sanitized tracking ref tag');
   } finally {
     app.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -25,7 +25,7 @@ export async function trackEvent(db, { workspaceId = null, packetId = null, even
   );
 }
 
-export async function getWorkspaceAnalytics(db, workspaceId) {
+export async function getWorkspaceAnalytics(db, workspaceId, { includePlatformMetrics = false } = {}) {
   const countsRows = await db.all(
     `SELECT event_name, COUNT(*) as cnt FROM analytics_events WHERE workspace_id = ? GROUP BY event_name`,
     [workspaceId]
@@ -36,28 +36,30 @@ export async function getWorkspaceAnalytics(db, workspaceId) {
     events[row.event_name] = Number(row.cnt);
   }
 
-  const publicCountsRows = await db.all(
-    `SELECT event_name, COUNT(*) as cnt FROM analytics_events WHERE workspace_id IS NULL GROUP BY event_name`
-  );
-  const publicFunnel = {};
-  for (const row of publicCountsRows) {
-    publicFunnel[row.event_name] = Number(row.cnt);
-  }
+  let publicFunnel = {};
+  let referralSources = {};
+  if (includePlatformMetrics) {
+    const publicCountsRows = await db.all(
+      `SELECT event_name, COUNT(*) as cnt FROM analytics_events WHERE workspace_id IS NULL GROUP BY event_name`
+    );
+    for (const row of publicCountsRows) {
+      publicFunnel[row.event_name] = Number(row.cnt);
+    }
 
-  const refRows = await db.all(
-    `SELECT metadata_json FROM analytics_events
-     WHERE event_name IN ('landing_view', 'seo_page_view', 'signup')
-     ORDER BY created_at DESC LIMIT 500`
-  );
-  const referralSources = {};
-  for (const row of refRows) {
-    try {
-      const meta = JSON.parse(row.metadata_json || '{}');
-      const ref = sanitizeRefTag(meta.ref || '');
-      if (ref && ref !== 'direct') {
-        referralSources[ref] = (referralSources[ref] || 0) + 1;
-      }
-    } catch {}
+    const refRows = await db.all(
+      `SELECT metadata_json FROM analytics_events
+       WHERE event_name IN ('landing_view', 'seo_page_view', 'signup')
+       ORDER BY created_at DESC LIMIT 500`
+    );
+    for (const row of refRows) {
+      try {
+        const meta = JSON.parse(row.metadata_json || '{}');
+        const ref = sanitizeRefTag(meta.ref || '');
+        if (ref && ref !== 'direct') {
+          referralSources[ref] = (referralSources[ref] || 0) + 1;
+        }
+      } catch {}
+    }
   }
 
   const packetStats = await db.get(
@@ -92,18 +94,21 @@ export async function getWorkspaceAnalytics(db, workspaceId) {
     [workspaceId]
   );
 
-  // Real platform-wide live subscription stats (explicitly excludes is_sandbox = 1)
-  const livePaidWorkspaces = await db.all(
-    `SELECT plan FROM workspaces WHERE subscription_status = 'active' AND plan != 'free'`
-  );
-  const liveSandboxCheck = await db.get(
-    `SELECT COUNT(*) as live_tx FROM billing_transactions WHERE status = 'succeeded' AND is_sandbox = 0`
-  );
-  const hasLiveTx = Number(liveSandboxCheck?.live_tx || 0) > 0;
+  // Real platform-wide live subscription stats (admin-only; explicitly excludes is_sandbox = 1)
   let actualLiveMrrUsd = 0;
-  if (hasLiveTx) {
-    for (const w of livePaidWorkspaces) {
-      actualLiveMrrUsd += PLAN_LIMITS[w.plan]?.monthlyPriceUsd || 0;
+  let liveSucceededTransactions = 0;
+  if (includePlatformMetrics) {
+    const livePaidWorkspaces = await db.all(
+      `SELECT plan FROM workspaces WHERE subscription_status = 'active' AND plan != 'free'`
+    );
+    const liveSandboxCheck = await db.get(
+      `SELECT COUNT(*) as live_tx FROM billing_transactions WHERE status = 'succeeded' AND is_sandbox = 0`
+    );
+    liveSucceededTransactions = Number(liveSandboxCheck?.live_tx || 0);
+    if (liveSucceededTransactions > 0) {
+      for (const w of livePaidWorkspaces) {
+        actualLiveMrrUsd += PLAN_LIMITS[w.plan]?.monthlyPriceUsd || 0;
+      }
     }
   }
 
@@ -125,7 +130,7 @@ export async function getWorkspaceAnalytics(db, workspaceId) {
     expiringDocuments: expiringSoon,
     businessActuals: {
       actualLiveMrrUsd,
-      liveSucceededTransactions: Number(liveSandboxCheck?.live_tx || 0)
+      liveSucceededTransactions
     }
   };
 }

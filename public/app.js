@@ -401,10 +401,15 @@ async function loadAnalytics() {
     const refEntries = Object.entries(analytics.referralSources || {});
     const liveMrr = analytics.businessActuals?.actualLiveMrrUsd || 0;
     const liveTx = analytics.businessActuals?.liveSucceededTransactions || 0;
-    document.getElementById('public-funnel-list').innerHTML =
-      `<div><strong>Actual Live MRR:</strong> $${liveMrr} (${liveTx} live tx)</div>` +
-      (pubEntries.length ? pubEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('') : '<div>No public visits yet.</div>') +
-      (refEntries.length ? `<div style="margin-top:8px;"><strong>Referral Sources:</strong></div>` + refEntries.map(([k, v]) => `<div>${esc(k)}: ${v}</div>`).join('') : '');
+    const pubCardEl = document.getElementById('public-funnel-list');
+    if (pubEntries.length === 0 && refEntries.length === 0 && liveMrr === 0 && liveTx === 0) {
+      pubCardEl.innerHTML = `<div class="muted">Platform funnel metrics are restricted to the workspace operator.</div>`;
+    } else {
+      pubCardEl.innerHTML =
+        `<div><strong>Actual Live MRR:</strong> $${liveMrr} (${liveTx} live tx)</div>` +
+        (pubEntries.length ? pubEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('') : '') +
+        (refEntries.length ? `<div style="margin-top:8px;"><strong>Referral Sources:</strong></div>` + refEntries.map(([k, v]) => `<div>${esc(k)}: ${v}</div>`).join('') : '');
+    }
   } catch (err) {
     grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;margin:0;">${esc(err.message)}</div>`;
     UI.toast(err.message, 'error', { actionLabel: 'Retry', onAction: loadAnalytics });

@@ -28,9 +28,9 @@
       <h2>1. 3-Minute Quickstart</h2>
       <ol>
         <li><strong>Register your workspace</strong> at <a href="/app?mode=register">/app</a>.</li>
-        <li>Click <strong>Load Sample Demo Packet</strong> or pick a preset template (Bookkeeping, Agency Website, Subcontractor COI, Consulting).</li>
-        <li><strong>Share the Magic Portal Link</strong> (<span class="mono">/p/&lt;token&gt;</span>) with your client—no password needed.</li>
-        <li><strong>Review submissions</strong> item-by-item: download files securely, click <em>Approve</em>, or click <em>Request Revision</em> (which automatically logs/sends an update email).</li>
+        <li>Click <strong>Load Sample Demo Packet</strong> or pick a preset template (India GST &amp; Bookkeeping, US Bookkeeping, Agency Website, Subcontractor COI, Consulting).</li>
+        <li><strong>Share the Magic Portal Link</strong> (<span class="mono">/p/&lt;token&gt;</span>) via <strong>Copy Portal Link</strong>, <strong>Copy Share Message</strong>, <strong>Share on WhatsApp</strong>, or <strong>Open in Email</strong>—no client password needed.</li>
+        <li><strong>Review submissions</strong> item-by-item: download files securely, click <em>Approve</em>, or click <em>Request Revision</em> with a clear note.</li>
       </ol>
     </div>
 
@@ -48,7 +48,7 @@
     <div class="card" style="margin-bottom: 18px;">
       <h2>3. Transactional Email &amp; Payment Webhooks</h2>
       <ul class="small muted">
-        <li><strong>Email Providers:</strong> Configure <span class="mono">RESEND_API_KEY</span> (3,000/mo free), <span class="mono">BREVO_API_KEY</span> (300/day free), or generic <span class="mono">SMTP_HOST</span>/<span class="mono">SMTP_PORT</span>/<span class="mono">SMTP_USER</span>/<span class="mono">SMTP_PASS</span>. If omitted, reminders run in transparent <span class="mono">outbox_audit_mode</span>.</li>
+        <li><strong>Email Providers:</strong> Recommended ₹0 setup is <strong>Brevo</strong> (<span class="mono">BREVO_API_KEY</span> + verified single sender <span class="mono">FROM_EMAIL</span>, 300/day free, no domain purchase required). Also supports <span class="mono">RESEND_API_KEY</span> (3,000/mo free with verified domain) and generic <span class="mono">SMTP_HOST</span>/<span class="mono">SMTP_PORT</span>/<span class="mono">SMTP_USER</span>/<span class="mono">SMTP_PASS</span>. If omitted, reminders run in transparent Manual Sharing / <span class="mono">outbox_audit_mode</span>.</li>
         <li><strong>Billing Webhooks:</strong> Supports Dodo Payments (<span class="mono">/api/billing/webhooks/dodo</span>), Razorpay (<span class="mono">/api/billing/webhooks/razorpay</span>), and HMAC-signed Sandbox mode (<span class="mono">/api/billing/webhooks/sandbox</span>) with idempotent deduplication.</li>
       </ul>
     </div>

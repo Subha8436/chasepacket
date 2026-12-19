@@ -48,3 +48,9 @@ Every material product, architecture, pricing, and growth decision is recorded h
 - **Status:** Decided
 - **Decision:** Keep `BILLING_MODE=disabled` (or `sandbox` for testing) in production until first beta feedback validates willingness to pay and owner completes merchant KYC (Dodo Payments / Razorpay) plus human legal/CA review of GST/RBI disclosures.
 - **Why:** Prevents premature friction, compliance risk, and fake/unreconciled revenue claims.
+
+## D-008: Gate Platform-Wide Analytics & Prospect Attribution Behind `ADMIN_EMAIL`
+- **Status:** Decided & Implemented (`1.1.5`)
+- **Problem Found:** Live security/privacy audit revealed `GET /api/analytics/summary` returned `publicFunnel`, `referralSources` (which include prospect tags like `beta_sidhi`), and global `liveSucceededTransactions` to **every** logged-in workspace.
+- **Decision:** Gate platform-wide metrics behind `ADMIN_EMAIL` (`includePlatformMetrics = true` only when authenticated user email matches `ADMIN_EMAIL`). All other workspaces receive `{}` / `0` for platform metrics while keeping their own workspace packet/event stats intact.
+- **Why:** Prevents leaking prospect identities or business revenue figures to beta customers before onboarding them.

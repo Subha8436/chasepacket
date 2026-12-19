@@ -818,7 +818,13 @@ export function createApiHandler({ db, config }) {
 
       // Analytics summary
       if (method === 'GET' && pathname === '/api/analytics/summary') {
-        return sendJson(res, 200, { ok: true, analytics: await getWorkspaceAnalytics(db, wsId) });
+        const isPlatformAdmin = Boolean(
+          config.adminEmail && auth.user.email && auth.user.email.toLowerCase() === config.adminEmail
+        );
+        return sendJson(res, 200, {
+          ok: true,
+          analytics: await getWorkspaceAnalytics(db, wsId, { includePlatformMetrics: isPlatformAdmin })
+        });
       }
 
       // Billing Checkout & History

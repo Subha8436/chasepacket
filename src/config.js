@@ -62,6 +62,7 @@ export function loadConfig(overrides = {}) {
   const smtpSecure = Boolean(overrides.smtpSecure ?? (process.env.SMTP_SECURE === 'true' || smtpPort === 465));
   const fromEmail = overrides.fromEmail ?? process.env.FROM_EMAIL ?? 'onboarding@chasepacket.local';
   const supportEmail = overrides.supportEmail ?? process.env.SUPPORT_EMAIL ?? 'support@chasepacket.local';
+  const adminEmail = String(overrides.adminEmail ?? process.env.ADMIN_EMAIL ?? '').trim().toLowerCase();
 
   // Payment / Billing providers
   const billingMode = overrides.billingMode ?? process.env.BILLING_MODE ?? 'disabled'; // disabled | sandbox | dodo | razorpay
@@ -95,6 +96,7 @@ export function loadConfig(overrides = {}) {
     smtpSecure,
     fromEmail,
     supportEmail,
+    adminEmail,
     billingMode,
     billingWebhookSecret,
     dodoApiKey,

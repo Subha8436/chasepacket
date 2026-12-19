@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.5] - 2026-12-19
+### Security/Privacy Fix & Docs Alignment
+- **Fixed cross-tenant analytics leak:** Gated platform-wide `publicFunnel`, `referralSources`, and global live MRR/tx counts behind `ADMIN_EMAIL` in [config.js](./src/config.js), [analytics.js](./src/services/analytics.js), and [api.js](./src/routes/api.js); updated [app.js](./public/app.js) and verified both tenant isolation and admin access in [ui.test.js](./tests/ui.test.js).
+- Updated [docs.html](./public/docs.html), [.env.example](./.env.example), and [render.yaml](./render.yaml) with `ADMIN_EMAIL`, India GST template, Manual Sharing Mode, and Brevo single-sender ₹0 email guidance.
+- Recorded decision **D-008** in [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) and updated [SECURITY_AUDIT.md](./SECURITY_AUDIT.md).
+
 ## [1.1.4] - 2026-12-19
 ### Conversion Accuracy, India Onboarding, Attribution & Founder Governance
 - Added **India GST & Monthly Bookkeeping Kit** (`tpl_india_gst_monthly`) preset template in [database.js](./src/db/database.js).
