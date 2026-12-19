@@ -1,0 +1,15 @@
+# UI/UX Audit — ChasePacket
+
+**Date:** 2026-12-19  
+**Scope:** `public/styles.css`, `public/app.html`, `public/app.js`, `public/portal.html`, `public/portal.js`, `public/landing.html`, `public/seo-*.html`
+
+| # | Area | Severity | Defect Identified | Planned Fix |
+|---|------|----------|-------------------|-------------|
+| 1 | **Notifications & Modals** | **High** | `#app-alert` sits behind open modal backdrops (`z-index: 60`), hiding errors/success states during Create Packet and Review flows on mobile. | Add fixed `#toast-root` (`z-index: 100`, `aria-live`) visible above modals + keep inline `#dm-feedback` inside Review modal. |
+| 2 | **Button Async States** | **High** | Most buttons (Login, Register, Create Packet, Save Client, Save Workspace, Approve, Request Revision, Archive, Delete, Unlock PIN, Confirm Paid) lack loading spinners, double-submit prevention, and clear error restoration. | Implement shared `setButtonState()` with CSS spinner (zero width shift), `aria-busy`, disabled-during-flight, and success/error transitions. |
+| 3 | **Error Handling & Recovery** | **High** | `apiFetch()` throws raw error strings without mapping offline, timeout, `401` session-expired recovery, `403`, `404`, `409`, `429`, or `500+`. Dashboard load failures silently kick users to login even on network glitches. | Add `httpRequest()` with 20s timeout, `navigator.onLine` check, `friendlyHttpError()` mapping, Retry actions, and clean `401` session-expired login recovery. |
+| 4 | **Form Validation** | **Medium** | Forms rely on abrupt native browser tooltips without inline field-level error messages, `aria-invalid`, or preserved recovery context. | Add `novalidate` + shared `setFieldError()` / `clearFormErrors()` showing clear messages directly beneath invalid inputs. |
+| 5 | **Document Upload Progress** | **Medium** | Client portal `fetch()` shows zero upload progress for larger PDFs/images on mobile connections. | Replace upload call with real `XMLHttpRequest` (`xhr.upload.onprogress`) driving an honest inline progress bar. |
+| 6 | **Modal Accessibility & Motion** | **Medium** | Modals pop in/out abruptly without fade/slide, do not lock background scroll, lack `Escape` key closing, and do not return focus to trigger buttons. | Add CSS fade/slide enter & exit animations, `body.modal-open` scroll lock, `Escape` & backdrop-click handlers, and focus restoration. |
+| 7 | **Mobile Touch Targets & Header** | **Medium** | `.btn-sm` buttons (`6px 12px`) fall below comfortable Android 40–44px touch targets; `.tab-bar` wraps aggressively on narrow screens; hover states stick on touch screens. | Scope hover styles to `@media (hover: hover)`, enlarge touch targets on `@media (max-width: 640px)`, make `.tab-bar` cleanly scrollable on phones. |
+| 8 | **Color-Only Feedback & A11y** | **Low** | Alerts and badges rely mainly on background color without icon/prefix cues or `aria-live`; no skip-to-content link; no `prefers-reduced-motion` rule. | Add symbol prefixes on toasts/alerts, `.skip-link`, `role="status"`/`role="alert"`, `:focus-visible` outlines, and full `@media (prefers-reduced-motion: reduce)`. |

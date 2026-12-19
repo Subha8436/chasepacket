@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3] - 2026-12-19
+### UI/UX Polish, Error Handling & Accessibility
+- Added shared zero-dependency [ui.js](./public/ui.js) (`window.ChaseUI`) for toast notifications above modals (`z-index: 100`), 8-state button transitions with spinner & width locking, `friendlyHttpError()` mapping (offline, timeout, 400–500+), `httpRequest()` timeout/offline guard, `uploadWithProgress()` (real XHR progress), inline form validation, clipboard fallback, and accessible modal lifecycle (fade/slide, scroll lock, `Escape`/backdrop close, focus restoration).
+- Upgraded [styles.css](./public/styles.css), [app.html](./public/app.html), [app.js](./public/app.js), [portal.html](./public/portal.html), [portal.js](./public/portal.js), and all public HTML pages with design tokens, `prefers-reduced-motion`, `:focus-visible`, `@media (hover: hover)`, mobile touch targets (`>=42px`), `.skip-link` landmarks, ARIA tabs/labels, skeleton loaders, Retry recovery views, and non-color feedback prefixes.
+- Added automated UI/UX & CSP regression suite in [ui.test.js](./tests/ui.test.js) (`9/9` total tests passing).
+- Added [UI_UX_AUDIT.md](./UI_UX_AUDIT.md), [UI_UX_IMPLEMENTATION.md](./UI_UX_IMPLEMENTATION.md), and [UI_UX_TEST_REPORT.md](./UI_UX_TEST_REPORT.md).
+
 ## [1.1.2] - 2026-12-19
 ### Beta Readiness & Acquisition (No New Features)
 - Added honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'` in `public/app.html` & `public/app.js`, plus mobile-safe copy fallback (`copyTextReliable`), **Copy Share Message**, **Share on WhatsApp**, and **Open in Email** actions inside packet review.
