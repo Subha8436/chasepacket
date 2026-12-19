@@ -1,7 +1,7 @@
 # Security Audit & Verification Report — ChasePacket
 
-**Last Updated:** 2026-12-18  
-**Verification Scope:** Full-stack v1.0 + Phase 2–9 upgrades (Turso/SQLite persistence, `db_blob` storage, STARTTLS SMTP mailer, Dodo/Razorpay/Sandbox webhooks, backup/restore).
+**Last Updated:** 2026-12-19  
+**Verification Scope:** Full-stack v1.1.4 (Turso/SQLite persistence, `db_blob` storage, STARTTLS SMTP/Brevo/Resend mailer, Dodo/Razorpay/Sandbox webhooks, backup/restore, UI/UX CSP & sanitization).
 
 ## 1. Verified Security Controls
 - **Authentication & Sessions:** `scrypt` (16-byte random salt, 64-byte key) + `timingSafeEqual`; 256-bit opaque session tokens stored as SHA-256 hashes; `HttpOnly`, `SameSite=Lax`, configurable `COOKIE_SECURE`.
@@ -14,4 +14,6 @@
 - **India DPDP Act 2023 & Billing Readiness:** Draft Data Fiduciary/Processor notices, Data Principal export/erasure controls, and RBI e-mandate / GST LUT placeholders documented in `public/privacy.html` & `public/terms.html` (marked for qualified human legal/CA review).
 
 ## 2. Hard Blockers Requiring Owner Action
-- No live `TURSO_DATABASE_URL`, `RESEND_API_KEY`/`BREVO_API_KEY`, `DODO_PAYMENTS_API_KEY`/`RAZORPAY_KEY_ID`, or Render deployment account credentials are present in this environment.
+- **Resolved:** `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_BASE_URL`, and Render live deployment are **configured and verified** (`https://chasepacket.onrender.com/health` reports `db: "turso_http"`, `storage: "db_blob"`).
+- **Still pending (owner credentials):** `BREVO_API_KEY` + verified `FROM_EMAIL` (recommended ₹0 email setup) or `RESEND_API_KEY`, payment merchant credentials (`DODO_PAYMENTS_API_KEY` / `RAZORPAY_KEY_ID`), and `SUPPORT_EMAIL` prior to commercial launch.
+- **Additional UI/CSP checks added (`1.1.4`):** `tests/ui.test.js` enforces zero inline `<script>` / `on*=` handlers across all 9 HTML pages, CSP `script-src 'self'` on `/app`, `esc()` XSS escaping, non-leaky HTTP error mapping, and `sanitizeRefTag()` allowlisting (`[a-z0-9_-]{1,40}`) for all `?ref=` attribution inputs.

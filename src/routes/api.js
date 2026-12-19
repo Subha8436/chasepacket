@@ -33,7 +33,7 @@ import {
   recomputePacketStatus
 } from '../services/packets.js';
 import { dispatchPacketReminder, processDueReminders } from '../services/reminders.js';
-import { ALLOWED_PUBLIC_EVENTS, getWorkspaceAnalytics, trackEvent } from '../services/analytics.js';
+import { ALLOWED_PUBLIC_EVENTS, getWorkspaceAnalytics, sanitizeRefTag, trackEvent } from '../services/analytics.js';
 import { readUploadedBlob, removeUploadedBlob, saveUploadedBlob } from '../services/storage.js';
 import { createCheckoutSession, processBillingWebhook } from '../services/billing.js';
 import { getActiveEmailProvider } from '../services/mailer.js';
@@ -181,7 +181,12 @@ export function createApiHandler({ db, config }) {
         if (!ALLOWED_PUBLIC_EVENTS.has(eventName)) {
           return sendError(res, 400, 'Unsupported event name.');
         }
-        await trackEvent(db, { eventName, metadata: typeof body.metadata === 'object' && body.metadata ? body.metadata : {} });
+        const rawMeta = typeof body.metadata === 'object' && body.metadata ? body.metadata : {};
+        const cleanMeta = { ...rawMeta };
+        if ('ref' in cleanMeta) cleanMeta.ref = sanitizeRefTag(cleanMeta.ref);
+        if ('path' in cleanMeta) cleanMeta.path = String(cleanMeta.path || '').slice(0, 120);
+        if ('cta' in cleanMeta) cleanMeta.cta = String(cleanMeta.cta || '').slice(0, 80);
+        await trackEvent(db, { eventName, metadata: cleanMeta });
         return sendJson(res, 200, { ok: true });
       }
 
@@ -225,7 +230,8 @@ export function createApiHandler({ db, config }) {
           );
         });
 
-        await trackEvent(db, { workspaceId, eventName: 'signup', metadata: { plan: 'free' } });
+        const signupRef = sanitizeRefTag(body.ref || '');
+        await trackEvent(db, { workspaceId, eventName: 'signup', metadata: { plan: 'free', ref: signupRef } });
         const { cookie, csrfToken } = await issueSession(res, { userId, workspaceId });
         return sendJson(
           res,

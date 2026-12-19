@@ -100,13 +100,19 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
   const btn = form.querySelector('button[type="submit"]');
   UI.setButtonState(btn, 'loading', 'Creating workspace...');
   try {
+    const regParams = new URLSearchParams(window.location.search);
+    let refTag = (regParams.get('ref') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+    if (!refTag) {
+      try { refTag = (sessionStorage.getItem('cp_ref') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40); } catch {}
+    }
     await apiFetch('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         full_name: document.getElementById('reg-name').value.trim(),
         workspace_name: document.getElementById('reg-ws').value.trim(),
         email: document.getElementById('reg-email').value.trim(),
-        password: document.getElementById('reg-password').value
+        password: document.getElementById('reg-password').value,
+        ref: refTag || undefined
       })
     });
     UI.setButtonState(btn, 'idle');
@@ -392,11 +398,13 @@ async function loadAnalytics() {
       : 'No workspace events yet.';
 
     const pubEntries = Object.entries(analytics.publicFunnel || {});
+    const refEntries = Object.entries(analytics.referralSources || {});
     const liveMrr = analytics.businessActuals?.actualLiveMrrUsd || 0;
     const liveTx = analytics.businessActuals?.liveSucceededTransactions || 0;
     document.getElementById('public-funnel-list').innerHTML =
       `<div><strong>Actual Live MRR:</strong> $${liveMrr} (${liveTx} live tx)</div>` +
-      (pubEntries.length ? pubEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('') : '<div>No public visits yet.</div>');
+      (pubEntries.length ? pubEntries.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${v}</div>`).join('') : '<div>No public visits yet.</div>') +
+      (refEntries.length ? `<div style="margin-top:8px;"><strong>Referral Sources:</strong></div>` + refEntries.map(([k, v]) => `<div>${esc(k)}: ${v}</div>`).join('') : '');
   } catch (err) {
     grid.innerHTML = `<div class="alert alert-error" style="grid-column:1/-1;margin:0;">${esc(err.message)}</div>`;
     UI.toast(err.message, 'error', { actionLabel: 'Retry', onAction: loadAnalytics });

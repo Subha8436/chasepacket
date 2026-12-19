@@ -118,3 +118,60 @@ test('UI/UX: server serves /ui.js and updated static assets with CSP headers', a
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Growth/SEO: OG + canonical meta tags present, India GST template seeded, and ref attribution tracked', async () => {
+  for (const file of ['landing.html', 'seo-bookkeepers.html', 'seo-agencies.html', 'seo-compare-content-snare.html']) {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, file), 'utf8');
+    assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/chasepacket\.onrender\.com/i, `${file}: missing canonical`);
+    assert.match(html, /property="og:title"/i, `${file}: missing og:title`);
+    assert.match(html, /property="og:description"/i, `${file}: missing og:description`);
+  }
+  const landingHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'landing.html'), 'utf8');
+  assert.doesNotMatch(landingHtml, /Zero Client Passwords &bull; Unlimited Active Packets/i, 'landing badge must reflect Free Starter cap accurately');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-ref-test-'));
+  const app = await createAppServer({
+    dbPath: path.join(tmpDir, 'ref.sqlite'),
+    uploadDir: path.join(tmpDir, 'uploads'),
+    reminderPollMs: 0,
+    port: 0
+  });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const trk = await fetch(`${base}/api/analytics/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_name: 'seo_page_view', metadata: { ref: 'BETA_SIDHI!<script>', path: '/for/bookkeepers' } })
+    });
+    assert.equal(trk.status, 200);
+
+    const reg = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: 'Ref Tester',
+        workspace_name: 'Ref Co',
+        email: 'ref@example.com',
+        password: 'strongpassword123',
+        ref: 'beta_sidhi'
+      })
+    });
+    assert.equal(reg.status, 201);
+    const cookie = (reg.headers.get('set-cookie') || '').split(';')[0];
+
+    const tplRes = await fetch(`${base}/api/templates`, { headers: { Cookie: cookie } });
+    const tplJson = await tplRes.json();
+    assert.ok(tplJson.templates.some((t) => t.id === 'tpl_india_gst_monthly'), 'Expected India GST preset template');
+
+    const analyticsRes = await fetch(`${base}/api/analytics/summary`, { headers: { Cookie: cookie } });
+    const analyticsJson = await analyticsRes.json();
+    assert.equal(analyticsJson.analytics.referralSources.beta_sidhi, 1, 'Expected exact sanitized ref match from signup');
+    assert.equal(analyticsJson.analytics.referralSources.beta_sidhiscript, 1, 'Expected sanitized tracking ref tag');
+  } finally {
+    app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

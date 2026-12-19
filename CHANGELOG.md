@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.4] - 2026-12-19
+### Conversion Accuracy, India Onboarding, Attribution & Founder Governance
+- Added **India GST & Monthly Bookkeeping Kit** (`tpl_india_gst_monthly`) preset template in [database.js](./src/db/database.js).
+- Added end-to-end `?ref=` attribution with strict `sanitizeRefTag()` allowlisting (`[a-z0-9_-]{1,40}`): `seo_page_view` tracking in [landing.js](./public/landing.js), link propagation to `/app?mode=register&ref=...`, capture on `POST /api/auth/register` in [api.js](./src/routes/api.js), and `referralSources` breakdown in [analytics.js](./src/services/analytics.js) & the dashboard Analytics tab.
+- Fixed inaccurate Free Starter badge on [landing.html](./public/landing.html) (`3 Active Free • Unlimited on Solo+`), aligned beta sharing copy honestly across SEO pages, and added `canonical`, Open Graph (`og:*`), and Twitter meta tags for rich WhatsApp/LinkedIn link previews.
+- Created [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md); updated [PROJECT_STATUS.md](./PROJECT_STATUS.md) and [SECURITY_AUDIT.md](./SECURITY_AUDIT.md) (cleared stale Turso/Render blocker).
+
 ## [1.1.3] - 2026-12-19
 ### UI/UX Polish, Error Handling & Accessibility
 - Added shared zero-dependency [ui.js](./public/ui.js) (`window.ChaseUI`) for toast notifications above modals (`z-index: 100`), 8-state button transitions with spinner & width locking, `friendlyHttpError()` mapping (offline, timeout, 400–500+), `httpRequest()` timeout/offline guard, `uploadWithProgress()` (real XHR progress), inline form validation, clipboard fallback, and accessible modal lifecycle (fade/slide, scroll lock, `Escape`/backdrop close, focus restoration).

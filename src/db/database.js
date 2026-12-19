@@ -17,6 +17,19 @@ const PRESET_TEMPLATES = [
     ]
   },
   {
+    id: 'tpl_india_gst_monthly',
+    name: 'India GST & Monthly Bookkeeping Kit',
+    category: 'Accounting & Tax (India)',
+    description: 'Collect sales/purchase invoices, bank statements, PAN/GST certificate, TDS workings, and client sign-off.',
+    items: [
+      { title: 'Monthly Bank Statement (PDF)', instructions: 'Upload full current-account statement PDF covering the filing month.', item_type: 'file', required: true },
+      { title: 'Sales & Purchase Invoices (Zip/PDF)', instructions: 'Include B2B/B2C tax invoices and credit notes for GSTR-1/3B reconciliation.', item_type: 'file', required: true },
+      { title: 'PAN & GST Registration Certificate', instructions: 'Required for first-time onboarding only.', item_type: 'file', required: false },
+      { title: 'Expense / TDS Notes', instructions: 'Mention any cash expenses, advance payments, or pending vendor bills.', item_type: 'text', required: false },
+      { title: 'Monthly Filing Approval Sign-Off', instructions: 'Type your full name to confirm uploaded records are complete for filing.', item_type: 'signoff', required: true }
+    ]
+  },
+  {
     id: 'tpl_agency_website',
     name: 'Website & Brand Launch Intake Pack',
     category: 'Creative Agency',
