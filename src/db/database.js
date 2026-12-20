@@ -4,22 +4,9 @@ import { randomHex } from '../lib/security.js';
 
 const PRESET_TEMPLATES = [
   {
-    id: 'tpl_bookkeeping_monthly',
-    name: 'Bookkeeping & Tax Onboarding Kit',
-    category: 'Accounting & Tax',
-    description: 'Collect W-9, prior-year tax return, bank/CC statements, payroll summary, and engagement sign-off.',
-    items: [
-      { title: 'Signed Form W-9 / Tax ID', instructions: 'Upload signed PDF or photo of completed W-9.', item_type: 'file', required: true },
-      { title: 'Last 3 Months Business Bank Statements', instructions: 'PDF exports directly from your bank portal.', item_type: 'file', required: true },
-      { title: 'Prior Year Federal Tax Return', instructions: 'Optional if switching bookkeepers mid-year.', item_type: 'file', required: false },
-      { title: 'Accounting Software & Entity Details', instructions: 'Confirm legal business name, EIN, and fiscal year end.', item_type: 'text', required: true },
-      { title: 'Engagement Scope & Monthly Retainer Sign-Off', instructions: 'Type your full name to authorize monthly bookkeeping scope.', item_type: 'signoff', required: true }
-    ]
-  },
-  {
     id: 'tpl_india_gst_monthly',
     name: 'India GST & Monthly Bookkeeping Kit',
-    category: 'Accounting & Tax (India)',
+    category: 'Accounting & Tax (India — Primary)',
     description: 'Collect sales/purchase invoices, bank statements, PAN/GST certificate, TDS workings, and client sign-off.',
     items: [
       { title: 'Monthly Bank Statement (PDF)', instructions: 'Upload full current-account statement PDF covering the filing month.', item_type: 'file', required: true },
@@ -27,6 +14,19 @@ const PRESET_TEMPLATES = [
       { title: 'PAN & GST Registration Certificate', instructions: 'Required for first-time onboarding only.', item_type: 'file', required: false },
       { title: 'Expense / TDS Notes', instructions: 'Mention any cash expenses, advance payments, or pending vendor bills.', item_type: 'text', required: false },
       { title: 'Monthly Filing Approval Sign-Off', instructions: 'Type your full name to confirm uploaded records are complete for filing.', item_type: 'signoff', required: true }
+    ]
+  },
+  {
+    id: 'tpl_bookkeeping_monthly',
+    name: 'Bookkeeping & Tax Onboarding Kit (US)',
+    category: 'Accounting & Tax (US — Secondary)',
+    description: 'Secondary US template: W-9, prior-year tax return, bank/CC statements, payroll summary, and engagement sign-off.',
+    items: [
+      { title: 'Signed Form W-9 / Tax ID', instructions: 'Upload signed PDF or photo of completed W-9.', item_type: 'file', required: true },
+      { title: 'Last 3 Months Business Bank Statements', instructions: 'PDF exports directly from your bank portal.', item_type: 'file', required: true },
+      { title: 'Prior Year Federal Tax Return', instructions: 'Optional if switching bookkeepers mid-year.', item_type: 'file', required: false },
+      { title: 'Accounting Software & Entity Details', instructions: 'Confirm legal business name, EIN, and fiscal year end.', item_type: 'text', required: true },
+      { title: 'Engagement Scope & Monthly Retainer Sign-Off', instructions: 'Type your full name to authorize monthly bookkeeping scope.', item_type: 'signoff', required: true }
     ]
   },
   {

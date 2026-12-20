@@ -207,7 +207,22 @@ function renderHeaderAndOnboarding() {
 
   document.getElementById('set-ws-name').value = state.workspace.name;
   document.getElementById('set-ws-color').value = state.workspace.brand_color || '#0D9488';
-  document.getElementById('plan-summary').textContent = `Current Plan: ${state.usage.planLimits.name} ($${state.usage.planLimits.monthlyPriceUsd}/mo). Active packets: ${state.usage.activePackets}${maxP ? ` of ${maxP}` : ' (unlimited)'}.`;
+  document.getElementById('plan-summary').textContent = `Current Plan: ${state.usage.planLimits.name} ($${state.usage.planLimits.monthlyPriceUsd}/mo). Active packets: ${state.usage.activePackets}${maxP ? ` of ${maxP}` : ' (unlimited)'}. Max file: ${Math.round((state.usage.planLimits.maxFileBytes || 5242880) / (1024 * 1024))} MB. PIN lock: ${state.usage.planLimits.allowPinLock ? 'Yes' : 'No (Free)'}. Auto-reminders: ${state.usage.planLimits.allowAutoReminders ? 'Yes' : 'No (Free)'}.`;
+
+  const billingDisabled = !state.system || state.system.billingMode === 'disabled';
+  const billingNote = document.getElementById('billing-disabled-note');
+  if (billingNote) billingNote.classList.toggle('hidden', !billingDisabled);
+  document.querySelectorAll('.checkout-btn').forEach((btn) => {
+    const planLabel = btn.getAttribute('data-plan');
+    if (billingDisabled) {
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = `${planLabel ? planLabel.charAt(0).toUpperCase() + planLabel.slice(1) : 'Plan'} (Unavailable in Beta)`;
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute('aria-disabled');
+    }
+  });
 
   const banner = document.getElementById('onboarding-banner');
   if (state.packets.length === 0) {
@@ -227,7 +242,10 @@ function renderHeaderAndOnboarding() {
       : 'Send initial invite email immediately (you can also copy or share via WhatsApp)';
   }
   const adminTestCard = document.getElementById('admin-email-test-card');
-  if (adminTestCard) adminTestCard.classList.toggle('hidden', !state.system?.isPlatformAdmin);
+  if (adminTestCard) {
+    // Only show controlled test card when global email is OFF (outbox_audit_mode) to prevent accidental live sends
+    adminTestCard.classList.toggle('hidden', !(state.system?.isPlatformAdmin && isManualEmail));
+  }
 }
 
 function buildShareText(packet, portalUrl) {
@@ -477,7 +495,7 @@ function addChecklistRow(item = { title: '', instructions: '', item_type: 'file'
   row.style.cssText = 'border:1px solid var(--border); padding:10px; border-radius:8px; display:grid; gap:8px;';
   row.innerHTML = `
     <div class="flex-gap">
-      <input type="text" class="item-title" placeholder="Item title (e.g. Signed W-9)" value="${esc(item.title)}" required style="flex:2; min-width:160px; min-height:42px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:7px;" />
+      <input type="text" class="item-title" placeholder="Item title (e.g. Monthly Bank Statement PDF)" value="${esc(item.title)}" required style="flex:2; min-width:160px; min-height:42px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:7px;" />
       <select class="item-type" style="flex:1; min-width:130px; min-height:42px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:7px;">
         <option value="file" ${item.item_type === 'file' ? 'selected' : ''}>File Upload</option>
         <option value="expiring_doc" ${item.item_type === 'expiring_doc' ? 'selected' : ''}>Expiring Doc + Date</option>
@@ -617,7 +635,8 @@ async function openPacketDetail(packetId, triggerEl = null) {
     const bodyEl = document.getElementById('dm-body');
     bodyEl.innerHTML = `
       <div class="alert alert-info">
-        <div><strong>Password-Free Client Link:</strong> <a href="${esc(portalUrl)}" target="_blank" rel="noopener">${esc(portalUrl)}</a></div>
+        <div><strong>Password-Free Client Link (Bearer Credential):</strong> <a href="${esc(portalUrl)}" target="_blank" rel="noopener">${esc(portalUrl)}</a></div>
+        <div class="small muted">Anyone with this link can open the packet—do not post publicly. Tap <strong>Rotate Portal Link</strong> to revoke if exposed.</div>
         <div class="small">Client: ${esc(packet.client?.name)} (${esc(packet.client?.email)}) &bull; Progress: ${packet.progress.approved}/${packet.progress.total} approved</div>
         ${packet.due_date ? `<div class="small">Due: <strong>${esc(packet.due_date)}</strong>${packet.next_reminder_at ? ` &bull; Next auto-nudge: ${esc(packet.next_reminder_at.slice(0, 10))}` : ''}</div>` : ''}
         ${paymentLine}

@@ -1,7 +1,7 @@
 # Security Audit & Verification Report — ChasePacket
 
 **Last Updated:** 2026-12-20  
-**Verification Scope:** Full-stack v1.1.6 (Turso/SQLite persistence, `db_blob` storage, STARTTLS SMTP/Brevo/Resend mailer with `replyTo` sanitization, Dodo/Razorpay/Sandbox webhooks, backup/restore, UI/UX CSP & sanitization, read-only `kiranabook.online` DNS baseline).
+**Verification Scope:** Full-stack v1.2.4 (Turso/SQLite persistence, `db_blob` storage, Brevo transactional email live with `SPF/DKIM/DMARC: PASS`, `billingMode: disabled`, cooldown/retry/batch safeguards, portal token rotation, `/privacy` & `/terms` draft accuracy).
 
 ## 1. Verified Security Controls
 - **Authentication & Sessions:** `scrypt` (16-byte random salt, 64-byte key) + `timingSafeEqual`; 256-bit opaque session tokens stored as SHA-256 hashes; `HttpOnly`, `SameSite=Lax`, configurable `COOKIE_SECURE`.
@@ -13,7 +13,7 @@
   - Confirmed `kiranabook.online` uses Zoho Mail (`mx/mx2/mx3.zoho.in`), root SPF (`v=spf1 include:zoho.in ~all`), Zoho DKIM (`zmail._domainkey`), and parent DMARC (`v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc_rua@onsecureserver.net;`).
   - Confirmed `notify.kiranabook.online` is unused (`ENOTFOUND`), allowing isolated subdomain authentication without touching any root Zoho record or website DNS.
   - **Prohibited:** Do **not** send from `@gmail.com` (fails DMARC alignment) and do **not** use `gajrakkha.vercel.app` (belongs to another project).
-  - **Safety Gate:** **Controlled Delivery Test PASSED (`2026-12-20`)** — test email from `chasepacket@notify.kiranabook.online` arrived in Zoho Inbox (`subhasish@kiranabook.online`) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, **`header.from=notify.kiranabook.online`**. Global `EMAIL_ENABLED=false` **remains ON** pending pre-activation hardening in [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md) (manual reminder cooldown, max 3 retry cap, and short revision-notice dedupe). Strictly transactional emails only (zero cold/bulk outreach via Brevo).
+  - **Safety Gate:** **LIVE (`EMAIL_ENABLED=true`, `emailProvider: "brevo"`).** Controlled test AND production invite arrived in Zoho Inbox (`subhasish@kiranabook.online`) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, **`header.from=notify.kiranabook.online`**. Strictly transactional emails only (zero cold/bulk outreach via Brevo). Admin email-test card hidden automatically when `emailProvider !== 'outbox_audit_mode'` (`v1.2.4`).
 - **Billing Webhook Security:** Provider-specific HMAC-SHA256 verification (`verifyWebhookSignature` with `timingSafeStringEqual`) + `webhook_events` (`UNIQUE(provider, external_event_id)`) deduplication + strict separation of `is_sandbox = 1` from live MRR.
 - **Backup & Restore Integrity:** SHA-256 archive checksum and per-blob SHA-256 verification in `scripts/backup.js` and `scripts/restore.js`.
 - **India DPDP Act 2023 & Billing Readiness:** Draft Data Fiduciary/Processor notices, Data Principal export/erasure controls, and RBI e-mandate / GST LUT placeholders documented in `public/privacy.html` & `public/terms.html` (marked for qualified human legal/CA review).

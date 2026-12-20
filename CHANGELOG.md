@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.4] - 2026-12-20
+### Pre-Outreach Readiness Audit, Trust/Legal Accuracy & Prospect Requalification
+- **Privacy & Terms ([privacy.html](./public/privacy.html), [terms.html](./public/terms.html), [server.js](./src/server.js)):** Documented actual providers (`Render`, `Turso`, `Brevo`), injected configured `SUPPORT_EMAIL` dynamically (zero hardcoded placeholder), removed unverified region/retention/certification claims, stated paid checkout is disabled during beta, added bearer-credential warning, and added synthetic-data beta notice retaining Draft for Review status.
+- **India Positioning & Plan Honesty ([database.js](./src/db/database.js), [landing.html](./public/landing.html), [seo-bookkeepers.html](./public/seo-bookkeepers.html), [seo-compare-content-snare.html](./public/seo-compare-content-snare.html), [app.html](./public/app.html), [app.js](./public/app.js)):** Moved `tpl_india_gst_monthly` to primary template slot, removed US `W-9` references from India-focused pages, removed undated third-party competitor prices, displayed exact Free Starter limits (`3 active`, `5 MB`, no PIN, no auto-reminders), and disabled paid checkout buttons when `billingMode === 'disabled'`.
+- **Admin Email Card Guard ([app.js](./public/app.js), [app.html](./public/app.html)):** Hidden `#admin-email-test-card` whenever `emailProvider !== 'outbox_audit_mode'` and clarified its wording.
+- **Prospect Requalification & Documentation Reconciliation:** Requalified all 25 records (moved Sidhi, N D Savla, TaxKitab, and Pujara to larger-firm reserve; verified `ABMCO ~12+`, `Prakash N ~15`, `S U M K 3 partners`, `Taxomic GST IMS`), rewrote Top 5 question-led drafts, and reconciled [PROJECT_STATUS.md](./PROJECT_STATUS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md), and [SECURITY_AUDIT.md](./SECURITY_AUDIT.md).
+
 ## [1.2.3] - 2026-12-20
 ### First Customer Acquisition Sprint (₹0 Budget — Conversion & Prospecting)
 - Focused acquisition on **small, independent Indian CA, GST & bookkeeping firms**; expanded verified prospect list to **25 real firms** with source URLs and **15 ready-to-send personalized drafts** (plus templates, LinkedIn/WhatsApp messages, follow-up, 40s demo script, and objection guide) in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).

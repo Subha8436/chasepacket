@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Terms, Billing &amp; Cancellation Policy (Draft for Review) — ChasePacket</title>
+  <title>Terms &amp; Beta Notice (Draft for Review) — ChasePacket</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -16,29 +16,32 @@
   </header>
   <main id="main-content" class="container section" style="max-width: 820px;">
     <div class="alert alert-warn">
-      <strong>Qualified Legal &amp; CA Review Required:</strong> Verify GST/LUT export invoicing, RBI recurring e-mandate disclosures (for INR subscriptions), and governing jurisdiction with a qualified Indian lawyer and Chartered Accountant before accepting live paid customers.
+      <strong>Draft for Qualified Legal &amp; CA Review — Beta Notice:</strong> These terms are a <strong>draft</strong> and have not yet been reviewed by qualified Indian legal counsel or a Chartered Accountant. During beta, <strong>use synthetic/test data only</strong>—do not upload real client financial, tax, or identity documents until legal review is completed.
     </div>
-    <h1>Terms of Service &amp; Subscription Policy</h1>
-    <p class="muted">Last updated: 2026-12-18</p>
+    <h1>Terms of Service &amp; Beta Policy (Draft)</h1>
+    <p class="muted">Last updated: 2026-12-20</p>
 
     <h2>1. Acceptable Use &amp; Anti-Spam</h2>
     <ul>
       <li>You retain full ownership of all templates, client records, and uploaded files.</li>
-      <li>You must only send request packets and automated reminders to clients or vendors with whom you have a legitimate business relationship or consent.</li>
+      <li>You must only send request packets and reminders to recipients with whom you have a legitimate business relationship or consent.</li>
       <li>Uploading malware, executable binaries, or unlawful material is strictly prohibited.</li>
     </ul>
 
-    <h2>2. Subscriptions, Cancellation &amp; Refunds</h2>
+    <h2>2. Beta Plan Availability &amp; Billing Status</h2>
     <ul>
-      <li><strong>Free Starter:</strong> Always free up to 3 active packets.</li>
-      <li><strong>Paid Plans (Solo $29/mo, Studio $59/mo, Firm $119/mo):</strong> Billed monthly or annually via authorized payment partner (Dodo Payments / Razorpay).</li>
-      <li><strong>Cancellation:</strong> You may cancel anytime prior to renewal; your paid features remain active until the end of the current billing period, after which your workspace reverts to Free Starter limits without deleting existing data.</li>
-      <li><strong>INR Recurring Mandates:</strong> Domestic Indian recurring subscriptions follow RBI e-mandate / UPI AutoPay pre-debit notification and opt-out rules via our payment partner.</li>
+      <li><strong>Free Starter (Active Now):</strong> Up to <strong>3 active packets</strong> at a time, <strong>5 MB maximum file size</strong> per upload, zero-login client portal, item-level Approve/Request Revision, link rotation, live transactional invite/revision/manual-nudge emails (rate-limited), and WhatsApp/copy sharing. <em>Free Starter does <strong>not</strong> include 6-digit PIN lock or scheduled auto-reminders.</em></li>
+      <li><strong>Paid Plans &amp; Checkout (Unavailable During Beta):</strong> Paid checkout is currently <strong>disabled</strong> (<span class="mono">billingMode: disabled</span>). No payment provider (neither Dodo Payments nor Razorpay) is connected or charging customers right now. Planned paid tiers shown on the site are informational only and subject to legal, GST/LUT, and RBI e-mandate review before activation.</li>
     </ul>
 
-    <h2>3. Electronic Sign-Off Disclaimer</h2>
+    <h2>3. Password-Free Portal Links (Bearer Credentials)</h2>
     <p class="muted">
-      ChasePacket records typed consent, timestamp, and submission IP for onboarding/scope tracking. Consult legal counsel regarding statutory execution requirements under India's IT Act, 2000 or your local jurisdiction for high-value legal instruments.
+      Each client portal URL (<span class="mono">/p/&lt;token&gt;</span>) grants direct access to that packet without a login. Treat it as a private bearer credential—do not share it in public channels. If a link is exposed, use <strong>Rotate Portal Link</strong> (revokes the old link and prior PIN sessions) or <strong>Archive Packet</strong> immediately.
+    </p>
+
+    <h2>4. Electronic Sign-Off Disclaimer</h2>
+    <p class="muted">
+      ChasePacket records typed consent, timestamp, and submission IP for onboarding/scope tracking. Consult qualified legal counsel regarding statutory execution requirements under India's IT Act, 2000 or your local jurisdiction for legally binding instruments.
     </p>
   </main>
 </body>

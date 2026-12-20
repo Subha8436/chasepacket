@@ -115,7 +115,19 @@ export async function createAppServer(overrides = {}) {
     }
 
     if (ROUTE_MAP[pathname]) {
-      return serveStaticFile(res, path.join(PUBLIC_DIR, ROUTE_MAP[pathname]), 'text/html; charset=utf-8', true);
+      const targetHtml = path.join(PUBLIC_DIR, ROUTE_MAP[pathname]);
+      if (pathname === '/privacy') {
+        const raw = fs.readFileSync(targetHtml, 'utf8');
+        const configuredSupport = config.supportEmail && !config.supportEmail.toLowerCase().endsWith('.local')
+          ? config.supportEmail
+          : 'Not configured yet (pending owner SUPPORT_EMAIL)';
+        const escapedSupport = configuredSupport.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        applySecurityHeaders(res, { isHtml: true });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        res.end(raw.replace('__SUPPORT_EMAIL_PLACEHOLDER__', escapedSupport));
+        return;
+      }
+      return serveStaticFile(res, targetHtml, 'text/html; charset=utf-8', true);
     }
     if (pathname.startsWith('/app/')) {
       return serveStaticFile(res, path.join(PUBLIC_DIR, 'app.html'), 'text/html; charset=utf-8', true);

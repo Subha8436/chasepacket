@@ -71,7 +71,7 @@
             <input id="reg-password" type="password" autocomplete="new-password" required minlength="8" />
           </div>
           <button class="btn btn-primary" type="submit" style="width: 100%;">Create Free Workspace</button>
-          <p class="help-text">Includes 3 free active packets, zero-login client portals, and preset templates.</p>
+          <p class="help-text">Free Starter beta: 3 active packets, 5 MB max file, no PIN lock or auto-reminders. Live invite/revision/manual-nudge emails included. Use synthetic test data during beta.</p>
         </form>
       </div>
     </section>
@@ -208,6 +208,9 @@
           <div class="card">
             <h3 style="margin-top: 0;">Plan &amp; Billing Status</h3>
             <p class="small muted" id="plan-summary"></p>
+            <div id="billing-disabled-note" class="alert alert-info small hidden" role="status">
+              <strong>Paid Checkout Unavailable During Beta:</strong> Billing is currently disabled (<span class="mono">billingMode: disabled</span>). No payment processor is connected and no charges are possible.
+            </div>
             <div class="flex-gap" style="margin-bottom: 12px;">
               <button type="button" class="btn btn-primary btn-sm checkout-btn" data-plan="solo">Upgrade to Solo ($29/mo)</button>
               <button type="button" class="btn btn-secondary btn-sm checkout-btn" data-plan="studio">Studio ($59/mo)</button>
@@ -225,7 +228,7 @@
         </div>
         <div id="admin-email-test-card" class="card hidden" style="margin-top: 18px; border-color: var(--accent-border); background: #f0fdfa;">
           <h3 style="margin-top: 0;">Admin Controlled Email Test</h3>
-          <p class="small muted" style="margin-top: 0;">Sends exactly <strong>one</strong> verification email strictly to your configured <span class="mono">ADMIN_EMAIL</span>. Global <span class="mono">EMAIL_ENABLED</span> remains <span class="mono">false</span>.</p>
+          <p class="small muted" style="margin-top: 0;">Shown only to <span class="mono">ADMIN_EMAIL</span> while global <span class="mono">EMAIL_ENABLED</span> is <span class="mono">false</span> (<span class="mono">outbox_audit_mode</span>). Sends exactly <strong>one</strong> test email strictly to <span class="mono">ADMIN_EMAIL</span> without enabling customer email.</p>
           <button type="button" class="btn btn-primary btn-sm" id="btn-admin-email-test">Send 1 Controlled Test Email</button>
           <div id="admin-email-test-result" class="alert alert-info small hidden" role="status" aria-live="polite" style="margin-top: 12px; margin-bottom: 0;"></div>
         </div>

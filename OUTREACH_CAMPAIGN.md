@@ -1,212 +1,157 @@
-# ChasePacket — First Customer Acquisition Sprint (₹0 Budget)
+# ChasePacket — Requalified Beta Outreach Pack (₹0 Budget)
 
 **Last Updated:** 2026-12-20  
 **Live Product:** `https://chasepacket.onrender.com/`  
-**Status:** **READY FOR OWNER SEND APPROVAL — 0 EXTERNAL MESSAGES SENT**
+**Status:** **NOT SENT — 0 external messages sent.** Use **synthetic/test data only** during beta until qualified Indian legal/DPDP review is completed.
 
 ---
 
-## 1. Chosen Customer Segment & Reasoning
+## 1. Beta Offer & Product Guardrails (Strictly Accurate to Live Build)
+- **Active Plan:** Free Starter (`₹0`, no credit card; **paid checkout is currently disabled during beta** — `billingMode: "disabled"`).
+- **Exact Free Starter Limits:** Up to **3 active packets** at a time, **5 MB maximum file size**, **no 6-digit PIN lock**, **no scheduled auto-reminders**.
+- **Working Email & Sharing on Free Starter:** Live transactional **initial invite emails**, **revision-request notices**, and **manual nudges** via Brevo (`SPF/DKIM/DMARC: PASS` verified in Zoho Inbox; `10m` nudge cooldown, `2m` revision dedupe), plus **Copy Portal Link**, **Copy Share Message**, **Share on WhatsApp**, and **Open in Email**.
+- **Primary Template:** **`India GST & Monthly Bookkeeping Kit`** (`tpl_india_gst_monthly`) — US W-9 template retained only as a secondary option.
+- **Security Note:** Password-free portal URLs (`/p/<token>`) are **bearer credentials** — do not post publicly; **Rotate Portal Link** immediately revokes an exposed link and prior PIN sessions.
 
-**Chosen Segment:** **Small, independent Indian CA, GST & bookkeeping firms** *(1–15 staff serving SMEs and startups).*
+---
 
-| Criterion | Small Indian CA & GST Firms *(CHOSEN)* | Independent Bookkeepers | Small Agencies & Consultants |
+## 2. Top 5 Ranked Small/Boutique Candidates (Approach First)
+
+| Rank | Business | Team Size (Verified) | Why Ranked Top 5 |
 |---|---|---|---|
-| **Problem Severity & Frequency** | **Highest** — monthly GSTR-1/3B, bank statements, TDS, and annual ITR/audit create mandatory hard deadlines every single month. | High, but smaller client rosters and lower willingness to pay software subscriptions. | Moderate — project-based kickoffs (irregular spikes, not fixed monthly statutory dates). |
-| **Ease of Access (₹0)** | **Easiest** — official websites list public emails & WhatsApp numbers; concentrated in predictable metro hubs. | Harder to find publicly (often informal/referral-only). | Easy to find, **but** crowded with generic SaaS outreach daily. |
-| **Product Fit Right Now** | **Exact match** — dedicated **`India GST & Monthly Bookkeeping Kit`** (`tpl_india_gst_monthly`), password-free mobile upload portal, item-level **Approve / Request Revision**, live Brevo transactional email invites (`SPF/DKIM/DMARC: PASS`), and 1-tap WhatsApp sharing. | Good fit, lower ACV. | Good fit, but agencies often ask for design proofing/Figma/Slack integrations we don't build. |
-| **Sales Cycle** | **Shortest** — one partner/owner can test 1–3 clients immediately on Free Starter (no procurement, no card). | Short. | Medium (often waits until next new client kickoff). |
+| **1** | **ABMCO (A B Musani & Co.)** | **~12+ professionals** (2 founding CAs + staff) — *verified on `abmco.in`* | Confirmed small partner-led firm (FRN `016835S`), GST + bookkeeping, public email + WhatsApp. |
+| **2** | **Prakash N & Associates** | **~15 team members** — *verified on `pnassociates.in`* | Confirmed small founder-led firm (est. 2015), monthly bookkeeping + GST, direct partner email. |
+| **3** | **S U M K & Co.** | **3 founding partners** (total headcount `UNKNOWN`) — *verified on `sumkandco.com`* | Boutique multi-partner practice serving MSMEs with accounting setup + GST; direct partner emails. |
+| **4** | **Taxomic** | **`UNKNOWN`** *(not published)* | Verified **GST Invoice Management System (IMS)** & monthly bookkeeping focus on `taxomic.com`. |
+| **5** | **Dayanand Shetty & Co.** | **`UNKNOWN`** *(not published)* | Established Pune boutique (est. 1992) handling GST returns, reconciliations & accounting. |
 
-*(Note on prior agency prospects from earlier draft: GK Digital, WebClaw, and Flowdojo remain valid secondary leads and are **deferred** while this sprint focuses 100% on Indian CA, GST & bookkeeping firms.)*
-
----
-
-## 2. The Honest Acquisition Offer (Starter Plan — Zero Fake Claims)
-
-> **Free Starter Pilot Offer:** Try ChasePacket free with **up to 3 active client packets at a time** (no credit card required; paid billing is currently disabled during beta).
-> - Replace scattered WhatsApp PDFs with **one password-free mobile link** per client.
-> - Use the ready-made **India GST & Monthly Bookkeeping Kit** (bank statement, sales/purchase invoices, PAN/GST certificate, TDS notes, filing sign-off).
-> - Send the link via **live transactional email invite** (verified `SPF/DKIM/DMARC: PASS`) or **1-tap WhatsApp share**.
-> - Review every file item-by-item (**Approve** or **Request Revision** with a note that notifies the client).
-> - Rotate any exposed portal link instantly without losing documents or audit history.
-> - **Goal:** Run 1 real client checklist (or sample packet) for one monthly GST cycle and share honest feedback.
+*(Close #6 alternative: **Deo & Associates**, Noida/Gurugram, 200+ clients, team size `UNKNOWN`.)*
 
 ---
 
-## 3. 25 Verified Indian CA, GST & Bookkeeping Prospects (Verified `2026-12-20`)
+## 3. Requalified 25-Record Pipeline (`21` Small/Unknown-Size + `4` Larger-Firm Reserve)
 
-*Every record below was verified via public web search on `2026-12-20`. Zero fabricated emails, phones, or URLs. (Note: ICAI norms mean CA firms prefer respectful, non-spam, opt-out-friendly 1:1 outreach.)*
+*All verified via live public search `2026-12-20`. Exact team size marked **`UNKNOWN`** whenever unpublished. Contact URLs show the firm's official homepage/domain where individual contact sub-pages are not separately verified.*
 
-| # | Business Name | Location | Website | Public Professional Contact | Evidence of Document-Collection Pain | Why ChasePacket Fits | Personalization Angle | Best Channel | Source URL |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | **Sidhi & Associates** *(validated)* | Bengaluru / Pune / Delhi NCR | `sidhiandassociates.com` | `siddhiandassociatess@gmail.com` / `+91 78892 57045` | Monthly bookkeeping, GST filings, ITRs for startups & SMEs | Multi-city remote clients submitting monthly bank PDFs & invoices | Multi-city remote monthly GST/bookkeeping intake | Email (or WhatsApp) | `https://sidhiandassociates.com` (verified 2026-12-20) |
-| 2 | **N D Savla & Associates** *(validated)* | Mumbai | `ndsavla.com` / `ndsavlaa.com` | `nainitsavla@savlagroup.in`, `clientdesk@savlagroup.in` / `+91 98218 32683` | Dedicated startup desk managing incorporation, GST, TDS, statutory compliance | High onboarding document volume across founders & SMEs | Dedicated startup desk collecting GST/TDS & incorporation docs | Email | `https://ndsavlaa.com` (verified 2026-12-20) |
-| 3 | **Taxomic** | Hosur Rd, Bengaluru | `taxomic.com` | `contact.taxomic@gmail.com` | Monthly accounting & bookkeeping, GST return filing & IMS compliance | IMS/GSTR matching requires clean monthly invoice uploads | GST IMS compliance & monthly bookkeeping invoice handoffs | Email | `https://taxomic.com` (verified 2026-12-20) |
-| 4 | **TaxKitab** | Hadapsar, Pune | `taxkitab.com` | `info@taxkitab.com` | Bookkeeping, monthly/annual GST filing, payroll, Virtual CFO | Digital-first brand name serving monthly retainer clients | Virtual CFO & monthly GST/payroll document collection | Email | `https://taxkitab.com` (verified 2026-12-20) |
-| 5 | **Deo & Associates** | Noida & Gurugram (NCR) | `cadeoassociates.com` | `info@cadeoassociates.com` / `+91 92788 13303` | GST registration & filing, accounting/bookkeeping, ROC compliances | Two-office NCR practice juggling monthly GST & ROC filings | Managing monthly GST + ROC docs across Noida & Gurugram | Email | `https://cadeoassociates.com` (verified 2026-12-20) |
-| 6 | **Prakash N & Associates** | Jayanagar, Bengaluru | `pnassociates.in` | `prakash@pnassociates.in` | Monthly bookkeeping, GST & indirect tax, corporate compliance | Direct partner email; recurring monthly filing checklists | Partner-led monthly bookkeeping & indirect tax docs | Email | `https://pnassociates.in` (verified 2026-12-20) |
-| 7 | **Sobhanadri & Co.** | JP Nagar, Bengaluru | `sobhanadri.in` | `admin@sobhanadri.in` / `sobhanadriandco@gmail.com` | Assurance, taxation, accounting, GST advisory | Recurring bank & invoice verification for SMEs | Clean document checklists for monthly accounting & GST | Email | `https://sobhanadri.in` (verified 2026-12-20) |
-| 8 | **S U M K & Co.** | Bengaluru | `sumkandco.com` | `kiranmayi@sumkandco.com`, `sumedha@sumkandco.com` | MSME accounting system setup, bookkeeping, statutory & GST filings | MSME clients frequently send incomplete PDFs over phone | MSME onboarding & monthly GST checklists without login friction | Email | `https://sumkandco.com` (verified 2026-12-20) |
-| 9 | **CA Laxmikant and Associates** | Kothrud, Pune | `laxmikant.com` | `team@laxmikant.com` | Comprehensive GST compliance & filings, bookkeeping, direct tax | Team inbox fits shared packet review & revision notes | Team review workflow with Approve / Request Revision | Email | `https://laxmikant.com` (verified 2026-12-20) |
-| 10 | **Dayanand Shetty & Co.** | Gultekdi, Pune | `cadshetty.co.in` | `dshettyco@gmail.com` | GST return filing, reconciliations, audit & accounting | Reconciliations depend on complete sales/purchase invoices | GSTR reconciliation intake with item-level revision notes | Email | `https://cadshetty.co.in` (verified 2026-12-20) |
-| 11 | **VAA and Company** | Sadashiv Peth, Pune | `cavaa.in` | `anand.dhurde@gmail.com` | Accounting, bookkeeping, MIS, GST & direct tax | Monthly MIS & GST deadlines require timely client uploads | Monthly MIS + GST document chase reduction | Email | `https://cavaa.in` (verified 2026-12-20) |
-| 12 | **K M Khanekar & Co.** | Akurdi, Pune | `kmkhanekar.com` | `ckapune@gmail.com` | Computerized bookkeeping, GST registration & returns, tax audits | Regular monthly accounts writing for PCMC SMEs | PCMC SME monthly bookkeeping & GST PDF collection | Email | `https://kmkhanekar.com` (verified 2026-12-20) |
-| 13 | **Ehtesham & Co.** | Kurla, Mumbai | `ehteshamca.in` | `ehteshamoffice@gmail.com` | Bookkeeping, company formation, income tax, monthly/quarterly GST | Small practice serving local businesses needing phone uploads | Phone-first zero-login uploads for busy Mumbai SME owners | Email | `https://ehteshamca.in` (verified 2026-12-20) |
-| 14 | **ABMCO (A B Musani & Co.)** | Hyderabad | `abmco.in` | `info@abmco.in` / `+91 97033 11757` | GST services, bookkeeping, accounting, income tax & compliance | Active WhatsApp number signals mobile client workflow | Pairs email + WhatsApp links in one checklist | Email / WhatsApp | `https://abmco.in` (verified 2026-12-20) |
-| 15 | **CA Firm Sudhakar** | Miyapur, Hyderabad | `cafirmsudhakar.com` | `cafirmsudhakar@gmail.com` / `+91 99630 88193` | Monthly/quarterly GST returns, bookkeeping, startup registrations | Recurring GST returns + startup onboarding documents | Startup onboarding + monthly GST PDF packets | Email | `https://cafirmsudhakar.com` (verified 2026-12-20) |
-| 16 | **K.G. Maniyar & Co.** | Barkatpura, Hyderabad | `cakgmco.com` | `onlymaniyar@gmail.com` / `+91 92463 32527` | Accounting, auditing, GST compliance, income tax | Small firm where partner chases missing statements manually | Cutting partner follow-up time on missing statements | Email | `https://cakgmco.com` (verified 2026-12-20) |
-| 17 | **Radhakrishnan S & Co.** | Thiruvanmiyur, Chennai | `radhakrishnans.co.in` | `auditorsrk@gmail.com` | Bookkeeping & accounting, GST advisory, ITR, company/LLP formation | LLP/company setup + recurring GST requires signed docs | Clean LLP/GST onboarding & typed filing sign-offs | Email | `https://radhakrishnans.co.in` (verified 2026-12-20) |
-| 18 | **C.S. Hariharan & Co. LLP** | Mylapore, Chennai | `cshandcollp.in` | `Vsaravanan@cshandco.in` | Accounting services, GST, income tax, audit, corporate services | Structured LLP practice with multiple client managers | Standardized checklist per client & item approval log | Email | `https://cshandcollp.in` (verified 2026-12-20) |
-| 19 | **V Ramaratnam & Company (VRCO)** | Ashok Nagar & Perungudi, Chennai | `vramaratnam.com` | `info@vramaratnam.com` | Financial & accounting outsourcing, GST & direct taxation | Outsourcing workflow depends heavily on clean monthly uploads | Client intake portal for outsourced monthly accounting | Email | `https://vramaratnam.com` (verified 2026-12-20) |
-| 20 | **Grover S & Company (GSCCA)** | Delhi NCR | `gscca.co.in` | `groversandcompany@gmail.com` / `+91 94169 23301` | GSTR-1/3B, ITC matching, notice support, bookkeeping, Virtual CFO | Heavy ITC matching & invoice collection across NCR clients | GSTR-1/3B & ITC invoice collection without login friction | Email | `https://gscca.co.in` (verified 2026-12-20) |
-| 21 | **S. Daryani & Associates** | South Delhi / NCR | `sushildaryani.com` | `mail@sushildaryani.com` / `+91 98114 28949` | GST consultancy & audits, direct tax, bookkeeping, company law | Direct tax + GST audit document tracking | Audit-ready timestamped trail of uploaded files & sign-offs | Email | `https://sushildaryani.com` (verified 2026-12-20) |
-| 22 | **CA Atul Mangal & Co.** | Munirka, New Delhi | `camangal.com` | `atul@camangal.com`, `info@camangal.com` / `+91 92120 07566` | Accounting & bookkeeping, statutory/tax audits, GST/ITR filings | Direct partner address; heavy tax-season document intake | Seasonal tax audit & monthly bookkeeping checklists | Email | `https://camangal.com` (verified 2026-12-20) |
-| 23 | **Pujara & Co.** | Satellite, Ahmedabad | `pujaraandco.com` | `office@pujaraandco.com` | Bookkeeping, GST registration & returns, Virtual CFO for SMEs/startups | Modern Virtual CFO offering for SMEs & startups | Virtual CFO monthly document intake with zero passwords | Email | `https://pujaraandco.com` (verified 2026-12-20) |
-| 24 | **Jigar Shah & Associates** | Satellite, Ahmedabad | `jigarshahca.in` | `jigarshahca@gmail.com` | Accounting, bookkeeping, GST compliance, company formation | Small independent CA juggling client KYC + GST records | Simple mobile upload checklist for KYC + monthly GST | Email | `https://jigarshahca.in` (verified 2026-12-20) |
-| 25 | **CA Shyam Bhatia & Co.** | Indore | `cashyambhatia.com` | `gst.bhatia2017@gmail.com` | Accounting & bookkeeping, GST registration & returns, Virtual CFO | Strong GST-first practice (`gst.bhatia2017`) | Built-in India GST template matching monthly filing needs | Email | `https://cashyambhatia.com` (verified 2026-12-20) |
+| # | Business Name | Tier | Official Website / Contact Page | Public Email / Phone (Explicitly Listed) | Service Fit Evidence | Team Size | Personalization Claim & Source |
+|---|---|---|---|---|---|---|---|
+| 1 | **ABMCO (A B Musani & Co.)** | **Wave 1 (#1)** | `https://abmco.in` | `info@abmco.in` / `+91 97033 11757` | GST, bookkeeping, accounting, compliance | **~12+** (2 founding CAs: Ankita & Jainik Soni) | Hyderabad partner-led firm (`FRN 016835S`), `abmco.in` |
+| 2 | **Prakash N & Associates** | **Wave 1 (#2)** | `https://pnassociates.in` | `prakash@pnassociates.in` / `+91 73534 60192` | Monthly bookkeeping, GST, corporate compliance | **~15** (est. 2015, CA Prakash Nagaraju) | Jayanagar Bengaluru, grew from 5 to ~15, `pnassociates.in` |
+| 3 | **S U M K & Co.** | **Wave 1 (#3)** | `https://sumkandco.com` | `reachout@sumkandco.com`, `kiranmayi@sumkandco.com`, `sumedha@sumkandco.com` / `+91 87222 11844` | MSME accounting setup, bookkeeping, GST filings | **3 partners**; total `UNKNOWN` | Bengaluru 3-partner MSME focus, `sumkandco.com` |
+| 4 | **Taxomic** | **Wave 1 (#4)** | `https://taxomic.com` | `contact.taxomic@gmail.com` / `+91 81978 54882` | Monthly accounting, bookkeeping, **GST IMS** compliance | `UNKNOWN` | AKR Tech Park, Bengaluru; **GST IMS** verified on `taxomic.com` |
+| 5 | **Dayanand Shetty & Co.** | **Wave 1 (#5)** | `https://cadshetty.co.in` | `dshettyco@gmail.com` / `+91-9822018851` | GST return filing, reconciliations, audit & accounting | `UNKNOWN` | Gultekdi, Pune; est. 1992, `cadshetty.co.in` |
+| 6 | **Deo & Associates** | Wave 2 | `https://cadeoassociates.com` | `info@cadeoassociates.com` / `+91-9278813303` | GST returns, bookkeeping, ROC compliance (200+ clients) | `UNKNOWN` | Noida Sec 62 & Gurugram Sec 67, `cadeoassociates.com` |
+| 7 | **Sobhanadri & Co.** | Wave 2 | `https://sobhanadri.in` | `admin@sobhanadri.in`, `sobhanadriandco@gmail.com` | Assurance, taxation, accounting, GST advisory | `UNKNOWN` | JP Nagar, Bengaluru, `sobhanadri.in` |
+| 8 | **CA Laxmikant and Associates** | Wave 2 | `https://laxmikant.com` | `team@laxmikant.com` | GST compliance, bookkeeping, direct tax | `UNKNOWN` | Kothrud, Pune, `laxmikant.com` |
+| 9 | **VAA and Company** | Wave 2 | `https://cavaa.in` | `anand.dhurde@gmail.com` | Accounting, bookkeeping, MIS, GST | `UNKNOWN` | Sadashiv Peth, Pune, `cavaa.in` |
+| 10 | **K M Khanekar & Co.** | Wave 2 | `https://kmkhanekar.com` | `ckapune@gmail.com` | Computerized bookkeeping, GST returns, tax audits | `UNKNOWN` | Akurdi, Pune, `kmkhanekar.com` |
+| 11 | **Ehtesham & Co.** | Wave 3 | `https://ehteshamca.in` | `ehteshamoffice@gmail.com` | Bookkeeping, company formation, GST returns | `UNKNOWN` | Kurla, Mumbai, `ehteshamca.in` |
+| 12 | **CA Firm Sudhakar** | Wave 3 | `https://cafirmsudhakar.com` | `cafirmsudhakar@gmail.com` / `+91 99630 88193` | Monthly/quarterly GST, bookkeeping, startup reg | `UNKNOWN` | Miyapur, Hyderabad, `cafirmsudhakar.com` |
+| 13 | **K.G. Maniyar & Co.** | Wave 3 | `https://cakgmco.com` | `onlymaniyar@gmail.com` / `+91 92463 32527` | Accounting, auditing, GST, income tax | `UNKNOWN` | Barkatpura, Hyderabad, `cakgmco.com` |
+| 14 | **Radhakrishnan S & Co.** | Wave 3 | `https://radhakrishnans.co.in` | `auditorsrk@gmail.com` | Bookkeeping, GST advisory, ITR, LLP formation | `UNKNOWN` | Thiruvanmiyur, Chennai, `radhakrishnans.co.in` |
+| 15 | **C.S. Hariharan & Co. LLP** | Wave 3 | `https://cshandcollp.in` | `Vsaravanan@cshandco.in` | Accounting, GST, income tax, audit | `UNKNOWN` | Mylapore, Chennai, `cshandcollp.in` |
+| 16 | **V Ramaratnam & Company (VRCO)** | Reserve (Small/Mid) | `https://vramaratnam.com` | `info@vramaratnam.com` | Financial & accounting outsourcing, GST | `UNKNOWN` | Ashok Nagar & Perungudi, Chennai, `vramaratnam.com` |
+| 17 | **Grover S & Company (GSCCA)** | Reserve | `https://gscca.co.in` | `groversandcompany@gmail.com` / `+91-9416923301` | GSTR-1/3B, ITC matching, bookkeeping | `UNKNOWN` | Delhi NCR, `gscca.co.in` |
+| 18 | **S. Daryani & Associates** | Reserve | `https://sushildaryani.com` | `mail@sushildaryani.com` / `+91-9811428949` | GST consultancy/audits, bookkeeping, direct tax | `UNKNOWN` | South Delhi / NCR, `sushildaryani.com` |
+| 19 | **CA Atul Mangal & Co.** | Reserve | `https://camangal.com` | `atul@camangal.com`, `info@camangal.com` / `+91-9212007566` | Accounting, bookkeeping, tax audits, GST/ITR | `UNKNOWN` | Munirka, New Delhi, `camangal.com` |
+| 20 | **Jigar Shah & Associates** | Reserve | `https://jigarshahca.in` | `jigarshahca@gmail.com` | Accounting, bookkeeping, GST (500+ clients) | **2 partners** (Jigar M. Shah & Harsh S. Patel); total `UNKNOWN` | Satellite, Ahmedabad, `jigarshahca.in` |
+| 21 | **CA Shyam Bhatia & Co.** | Reserve | `https://cashyambhatia.com` | `gst.bhatia2017@gmail.com` | Accounting, bookkeeping, GST returns, Virtual CFO | `UNKNOWN` | Indore, `cashyambhatia.com` |
+| 22 | **Sidhi & Associates** | **Larger-Firm Reserve** | `https://sidhiandassociates.com` | `siddhiandassociatess@gmail.com` / `+91 78892 57045` | Bookkeeping, GST, ITR | **Larger (13+ offices, 5,000+ clients — owner-flagged)** | Moved out of small-firm Wave 1 |
+| 23 | **N D Savla & Associates** | **Larger-Firm Reserve** | `https://www.ndsavla.com/resource/Contact_Us.aspx` | `nainitsavla@savlagroup.in`, `clientdesk@savlagroup.in` / `+91 98218 32683` | Incorporation, GST, TDS, compliance (15,000+ clients) | **70+ professionals** (*verified `ndsavla.com`*) | Moved out of small-firm Wave 1 |
+| 24 | **TaxKitab** | **Larger-Firm Reserve** | `https://taxkitab.com` | `info@taxkitab.com` | Bookkeeping, GST, payroll, Virtual CFO | **25+ finance professionals** (*verified `taxkitab.com`*) | Moved out of small-firm Wave 1 |
+| 25 | **Pujara & Co.** | **Larger-Firm Reserve** | `https://pujaraandco.com` | `office@pujaraandco.com` | Bookkeeping, GST, Virtual CFO (5,000+ clients) | Mid-size (`UNKNOWN` headcount; 5,000+ clients) | Moved to larger-firm reserve |
 
----
-
-## 4. Top 5 Prospects to Approach First
-1. **Sidhi & Associates** (`siddhiandassociatess@gmail.com`) — Multi-city startup/SME bookkeeping & GST; public email + WhatsApp.
-2. **N D Savla & Associates** (`nainitsavla@savlagroup.in`) — Dedicated startup desk; high onboarding doc volume.
-3. **Taxomic** (`contact.taxomic@gmail.com`) — Explicitly highlights monthly GST IMS compliance & bookkeeping.
-4. **TaxKitab** (`info@taxkitab.com`) — Digital-first bookkeeping/GST/Virtual CFO positioning in Pune.
-5. **Deo & Associates** (`info@cadeoassociates.com`) — Two-office Noida/Gurugram firm handling monthly GST & ROC filings.
+*(Secondary non-CA segment leads deferred: GK Digital, WebClaw, Flowdojo.)*
 
 ---
 
-## 5. Outreach Templates & Scripts (NOT SENT — Ready for Owner Review)
+## 4. Rewritten First 5 Personalized Drafts (Question-Led, Zero Assumptions, NOT SENT)
 
-### A. Three Cold Email Templates
-
-**Email Template 1 — Monthly GST Pain (Short, Direct)**
-- **Subject:** Simpler monthly GST document collection for {{FirmName}}
-- **Body:**
-  > Hi {{Greeting}},
+### 1. ABMCO (`info@abmco.in` | ref `beta_abmco`)
+- **Subject:** Quick question on monthly GST document collection at ABMCO
+- **Draft:**
+  > Hi CA Ankita & CA Jainik,
   >
-  > I noticed {{FirmName}} handles {{SpecificService}} in {{City}}. Collecting monthly bank PDFs, sales/purchase invoices, and filing sign-offs over WhatsApp and email threads usually wastes a lot of back-and-forth before GSTR deadlines.
+  > I saw ABMCO handles GST, bookkeeping, and compliance for founders and SMEs in Hyderabad. Quick question: when clients send monthly bank statements and sales/purchase invoices, do you find files getting scattered across WhatsApp and email threads, or is your current intake already smooth?
   >
-  > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref={{RefTag}}`) to keep each client's monthly checklist inside one **password-free link**. You pick the ready-made India GST template, send the link by email (live) or WhatsApp, and clients upload PDFs straight from their phone—no login required. You mark each file **Approved** or **Request Revision** with a note.
+  > I'm building **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_abmco`) — a small zero-login checklist link with a built-in **India GST & Monthly Bookkeeping Kit**, live email invites, WhatsApp share, and item-level Approve/Request Revision notes.
   >
-  > Free Starter is live with **up to 3 active packets at a time** (no credit card needed). Would you be open to testing it on 1 real client (or a sample checklist) and telling me what needs improving?
+  > Free Starter beta allows **3 active packets (5 MB max file, no card; paid checkout disabled during beta; please test with synthetic data only)**. Would you be open to glancing at it and sharing honest feedback?
   >
   > Best,  
   > Subhasish  
-  > ChasePacket — `https://chasepacket.onrender.com`  
   > *(Reply "no thanks" anytime and I won't follow up.)*
 
-**Email Template 2 — Startup / Onboarding Focus**
-- **Subject:** Zero-login client onboarding checklist for {{FirmName}}
-- **Body:**
-  > Hi {{Greeting}},
+### 2. Prakash N & Associates (`prakash@pnassociates.in` | ref `beta_prakash`)
+- **Subject:** Quick question on client document handoffs at Prakash N & Associates
+- **Draft:**
+  > Hi CA Prakash,
   >
-  > Onboarding new startups and SMEs usually stalls on the same bottleneck: clients forget portal passwords, so PAN/GST certificates, bank statements, and engagement sign-offs end up scattered across chats.
+  > I noticed your Jayanagar practice covers monthly bookkeeping, GST, and corporate compliance. Does your team spend much time following up for missing bank PDFs or invoices each month, or do you already have a smooth portal your clients actually use?
   >
-  > **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref={{RefTag}}`) replaces that with one private mobile checklist link—no client account needed, live email invites + 1-tap WhatsApp share, and item-level Approve / Request Revision notes.
+  > We're testing **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_prakash`) — one password-free checklist link so clients upload files from their phone without creating accounts, with live email + WhatsApp sharing and Approve/Request Revision notes.
   >
-  > It's free to test on Starter (**up to 3 active packets**, no card required). Open to trying it on one upcoming client onboarding?
+  > Free Starter beta covers **3 active packets (5 MB max file; no PIN lock or auto-reminders on Free; please test with synthetic data only)**. Open to taking a quick look and telling me what's missing for a firm your size?
   >
   > Best,  
   > Subhasish  
   > *(Reply "no thanks" to opt out.)*
 
-**Email Template 3 — Reconciliation / Incomplete PDFs Focus**
-- **Subject:** Quick way to chase missing bank pages & invoices at {{FirmName}}
-- **Body:**
-  > Hi {{Greeting}},
+### 3. S U M K & Co. (`kiranmayi@sumkandco.com` | ref `beta_sumk`)
+- **Subject:** Quick question about MSME document collection at S U M K & Co.
+- **Draft:**
+  > Hi CA Kiranmayi,
   >
-  > When a client sends 2 of 3 bank statement PDFs or misses a purchase invoice during {{SpecificService}}, chasing just the missing file over WhatsApp gets messy fast.
+  > I saw S U M K & Co. works with MSMEs on accounting setup, bookkeeping, and GST filings in Bengaluru. When onboarding or closing monthly GST, do your clients ever stumble on portal logins or send incomplete documents over phone chats?
   >
-  > In **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref={{RefTag}}`), every item in a client's packet has its own status—click **Request Revision** with a one-line note (e.g., *"Missing March page 2"*) and the client re-uploads cleanly on the same password-free link without creating an account.
+  > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sumk`) to put each monthly checklist inside one password-free link (with an **India GST** template, item-level Approve/Request Revision notes, and live email or WhatsApp sharing).
   >
-  > Free Starter includes **up to 3 active packets at a time** (no credit card). Happy to help you test one checklist if you'd like to give honest feedback.
+  > Free Starter beta is **3 active packets, 5 MB max file, no credit card** (synthetic test data recommended while legal review is pending). Would you be open to a quick test and blunt feedback?
   >
   > Best,  
   > Subhasish  
-  > *(Reply "no thanks" anytime to opt out.)*
+  > *(Reply "no thanks" to opt out.)*
 
-### B. Three Short LinkedIn Messages
-1. *"Hi {{Name}}, saw your work with {{FirmName}} on monthly GST & bookkeeping. We built a free, password-free client checklist link (`India GST` template + Approve/Request Revision notes) so clients upload PDFs from their phone with zero logins. Open to a quick 1-client test on Free Starter (3 active packets, no card)?"*
-2. *"Hi {{Name}}, quick question—does {{FirmName}} still chase monthly bank PDFs & GSTR invoices over WhatsApp? Built a lightweight zero-login tool called ChasePacket with live email + WhatsApp links and item-level revision notes. Happy to share the link if you'd like to try it free."*
-3. *"Thanks for connecting, {{Name}}! If your team ever gets tired of clients forgetting portal passwords during onboarding, here's a 3-packet free beta we launched specifically for Indian CA/GST practices: https://chasepacket.onrender.com/for/bookkeepers?ref=li_dm — would genuinely value your blunt feedback."*
-
-### C. Three WhatsApp Business Messages *(Use ONLY where WhatsApp is publicly listed and keep opt-out clear)*
-1. *"Hi {{FirmName}} team — I saw your public WhatsApp contact on {{Website}}. I built ChasePacket, a free tool where CA/GST clients upload bank statements & invoices via one password-free link (no login). Free Starter covers 3 active packets. Mind if I share a 40-second overview link? (Reply STOP to opt out.)"*
-2. *"Hi {{FirmName}} team, quick question: do you collect monthly GST invoices on WhatsApp threads? ChasePacket turns each client's monthly checklist into one clean mobile link with Approve / Request Revision notes. Free to test for up to 3 active packets: https://chasepacket.onrender.com/for/bookkeepers?ref={{RefTag}} (Reply STOP anytime.)"*
-3. *"Hi {{FirmName}}, following up once on the zero-login GST checklist link (`chasepacket.onrender.com`). No worries if you're all set—just reply if you'd like to test 1 client packet free! (STOP to opt out.)"*
-
-### D. One Polite Follow-Up Email *(Day +4, Only Once)*
-- **Subject:** Re: {{OriginalSubject}}
-- **Body:**
-  > Hi {{Greeting}},
+### 4. Taxomic (`contact.taxomic@gmail.com` | ref `beta_taxomic`)
+- **Subject:** Quick question on monthly GST IMS & bookkeeping intake at Taxomic
+- **Draft:**
+  > Hi Taxomic team,
   >
-  > Just bumping this once in case it landed during filing week. No pressure at all—if you'd ever like to test a password-free **India GST & Monthly Bookkeeping** checklist with 1–3 clients (Free Starter, no card), it's live here: `https://chasepacket.onrender.com/for/bookkeepers?ref={{RefTag}}`.
+  > I saw your Bengaluru site highlights monthly bookkeeping and **GST Invoice Management System (IMS)** compliance. Do clients usually send clean invoice sets on time for reconciliation, or is collecting missing records still a recurring chore?
   >
-  > Otherwise I won't bother you again—thanks for your time!  
-  > Subhasish
+  > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_taxomic`): one password-free link per client with the **India GST & Monthly Bookkeeping Kit**, live email invites, WhatsApp share, and item-level Request Revision notes.
+  >
+  > Free Starter beta covers **3 active packets (5 MB max file, no card; paid checkout disabled; synthetic test data only for now)**. Open to testing a sample checklist and sharing what you'd change?
+  >
+  > Best,  
+  > Subhasish  
+  > *(Reply "no thanks" anytime.)*
 
-### E. 40-Second Product Demonstration Script
-- **0–5s (Hook):** *"How Indian CA firms collect monthly GST invoices & bank PDFs without forcing client passwords."*
-- **5–15s (Create):** Open `/app` → tap **Create First Packet** (defaults to **India GST & Monthly Bookkeeping Kit**) → enter client email → send invite email or tap **Share on WhatsApp**.
-- **15–28s (Client Phone View):** Open `/p/<token>` in incognito mobile → upload PDF (live `%` progress bar) → type name for filing sign-off → zero login screen!
-- **28–40s (Review + Security + Offer):** Back in dashboard → tap **Approve** or **Request Revision** (*"Missing page 2"*) → mention **Rotate Portal Link** if a link ever gets forwarded → *"Free Starter covers up to 3 active packets at chasepacket.onrender.com — no card needed."*
+### 5. Dayanand Shetty & Co. (`dshettyco@gmail.com` | ref `beta_dshetty`)
+- **Subject:** Quick question on GST reconciliation document flow in Pune
+- **Draft:**
+  > Hi Dayanand Shetty & Co. team,
+  >
+  > I saw your Gultekdi practice handles GST return filings, reconciliations, and accounting. How do your clients usually submit monthly sales/purchase invoices and bank statements—and is chasing missing pages ever a bottleneck?
+  >
+  > **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_dshetty`) uses a single password-free phone link with an **India GST** checklist and one-tap Approve / Request Revision notes (no client account needed).
+  >
+  > Free Starter beta includes **3 active packets (5 MB max file, no card; use synthetic test data only during beta)**. Happy to hear your honest take if you'd like to peek at it.
+  >
+  > Best,  
+  > Subhasish  
+  > *(Reply "no thanks" to opt out.)*
 
-### F. Simple Objection-Handling Guide
-| Objection | Honest, Direct Response |
-|---|---|
-| *"Our clients already send everything on WhatsApp."* | *"Keep WhatsApp! ChasePacket gives you one link to drop **into** WhatsApp so files land cleanly in one checklist with Approved/Needs Revision status instead of getting buried in chat scroll."* |
-| *"Is our clients' data safe?"* | *"Every packet uses a 192-bit random link (plus optional 6-digit PIN on Solo+), strict file type & magic-byte checks, encrypted transit (HTTPS), persistent Turso DB storage, and 1-tap **Rotate Portal Link** + full workspace export/deletion."* |
-| *"Why does the email come from `notify.kiranabook.online`?"* | *"During early zero-budget beta we authenticated a dedicated sending subdomain (`SPF/DKIM/DMARC: PASS`) while keeping your firm name visible and routing replies to our monitored support inbox. A dedicated ChasePacket domain comes right after our first paying firms."* |
-| *"We don't want to buy another subscription."* | *"You don't need to—billing is disabled during beta, and Free Starter lets you run up to 3 active packets with no credit card."* |
-| *"Can we delete our data after testing?"* | *"Yes—one tap in Settings exports your JSON or permanently deletes the workspace, packets, and uploaded files."* |
+*(Waves 2 & 3 drafts #6–#15 remain prepared as reserve templates in git history / [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md) tracking table and will be tailored with questions once Wave 1 results come in.)*
 
 ---
 
-## 6. 15 Ready-to-Send Personalized Outreach Drafts (Top 15 — NOT SENT)
-
-1. **Sidhi & Associates (`beta_sidhi`, `siddhiandassociatess@gmail.com`)**
-   > Subject: Simpler monthly GST document collection for Sidhi & Associates  
-   > Hi Sidhi & Associates team, I noticed your practice handles monthly bookkeeping, GST filings, and ITRs for startups and SMEs across Bengaluru, Pune, and Delhi NCR. Collecting bank PDFs and invoices across scattered WhatsApp threads gets hectic before filing deadlines. I built ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sidhi`) with a ready-made India GST & Monthly Bookkeeping checklist—send one password-free link via email or WhatsApp, clients upload from their phone, and you mark each item Approved or Request Revision. Free Starter covers up to 3 active packets (no card). Open to testing it on 1 client? — Subhasish *(Reply "no thanks" to opt out.)*
-2. **N D Savla & Associates (`beta_ndsavla`, `nainitsavla@savlagroup.in`)**
-   > Subject: Zero-login client onboarding checklist for N D Savla & Associates  
-   > Hi Nainit, I saw N D Savla & Associates runs a dedicated startup desk handling incorporation, GST, TDS, and compliance in Mumbai. Chasing PAN/GST PDFs and bank statements from busy founders via email threads takes unnecessary follow-up. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_ndsavla`) sends one password-free mobile link—no client account needed, live email invites + WhatsApp share, and item-level Approve/Request Revision notes. Free Starter covers 3 active packets (no card). Would one team member test it on a single checklist and share honest feedback? — Subhasish *(Reply "no thanks" to opt out.)*
-3. **Taxomic (`beta_taxomic`, `contact.taxomic@gmail.com`)**
-   > Subject: Cleaner monthly invoice intake for GST IMS at Taxomic  
-   > Hi Taxomic team, I noticed you handle monthly accounting, bookkeeping, and GST IMS compliance from Kudlu Gate, Bengaluru. Getting clean, complete invoices before monthly filing is always the bottleneck. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_taxomic`) turns each client's monthly request into one password-free link with the India GST template and item-level revision notes. Free Starter supports up to 3 active packets (no card). Worth a 1-client test? — Subhasish *(Reply "no thanks" to opt out.)*
-4. **TaxKitab (`beta_taxkitab`, `info@taxkitab.com`)**
-   > Subject: Password-free monthly GST & payroll checklists for TaxKitab  
-   > Hi TaxKitab team, I saw you offer bookkeeping, monthly GST filing, payroll, and Virtual CFO support from Hadapsar, Pune. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_taxkitab`) keeps every client's monthly bank PDFs, invoices, and sign-offs inside one mobile-friendly link—no client password resets, live email invites + WhatsApp share, and Approve/Request Revision notes. Free Starter covers 3 active packets (no card). Open to trying one checklist? — Subhasish *(Reply "no thanks" to opt out.)*
-5. **Deo & Associates (`beta_deo`, `info@cadeoassociates.com`)**
-   > Subject: Simpler GST & ROC document collection across Noida & Gurugram  
-   > Hi Deo & Associates team, I saw you run offices in both Noida (Sector 62) and Gurugram (Sector 67) covering GST returns, bookkeeping, and ROC compliance. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_deo`) puts each client's monthly checklist into one password-free link with live email invites, WhatsApp sharing, and item-level Approve/Request Revision tracking. Free Starter covers 3 active packets (no card). Would you be open to trying 1 client packet? — Subhasish *(Reply "no thanks" to opt out.)*
-6. **Prakash N & Associates (`beta_prakash`, `prakash@pnassociates.in`)**
-   > Subject: Monthly bookkeeping & GST checklists without client logins  
-   > Hi Prakash, I saw Prakash N & Associates handles monthly bookkeeping, GST, and corporate compliance in Jayanagar, Bengaluru. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_prakash`) gives each client one password-free link (ready-made India GST template) so bank PDFs and invoices arrive neatly for Approve/Request Revision review. Free Starter covers 3 active packets (no card). Open to a quick 1-client test? — Subhasish *(Reply "no thanks" to opt out.)*
-7. **Sobhanadri & Co. (`beta_sobhanadri`, `admin@sobhanadri.in`)**
-   > Subject: Simple zero-login GST document link for Sobhanadri & Co.  
-   > Hi Sobhanadri & Co. team, I noticed your practice handles accounting, taxation, and GST advisory in JP Nagar, Bengaluru. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sobhanadri`) helps collect monthly bank statements and invoices through one password-free phone link—no account creation, live email invites + WhatsApp share. Free Starter includes 3 active packets (no card). Would you test one checklist? — Subhasish *(Reply "no thanks" to opt out.)*
-8. **S U M K & Co. (`beta_sumk`, `kiranmayi@sumkandco.com`)**
-   > Subject: Easier MSME document collection for S U M K & Co.  
-   > Hi Kiranmayi, I saw S U M K & Co. helps MSMEs with accounting setup, bookkeeping, and GST filings in Bengaluru. MSME owners often drop partial PDFs in chats—ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sumk`) keeps every requested document in one password-free link with item-level Approve/Request Revision notes. Free Starter supports 3 active packets (no card). Open to trying it on 1 MSME client? — Subhasish *(Reply "no thanks" to opt out.)*
-9. **CA Laxmikant and Associates (`beta_laxmikant`, `team@laxmikant.com`)**
-   > Subject: Team-ready GST document checklist for CA Laxmikant and Associates  
-   > Hi Laxmikant team, I saw you manage GST compliance, bookkeeping, and direct tax from Kothrud, Pune. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_laxmikant`) replaces scattered PDF threads with one password-free client link and item-level Approve/Request Revision tracking. Free Starter covers 3 active packets (no card). Happy to share a quick demo if useful! — Subhasish *(Reply "no thanks" to opt out.)*
-10. **Dayanand Shetty & Co. (`beta_dshetty`, `dshettyco@gmail.com`)**
-    > Subject: Faster GSTR reconciliation intake for Dayanand Shetty & Co.  
-    > Hi Dayanand Shetty & Co. team, I noticed you handle GST return filing, reconciliations, and accounting in Gultekdi, Pune. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_dshetty`) collects monthly invoices and bank PDFs via one password-free link—click Request Revision on any missing document and the client re-uploads cleanly. Free Starter covers 3 active packets (no card). Worth a 1-client test? — Subhasish *(Reply "no thanks" to opt out.)*
-11. **ABMCO (`beta_abmco`, `info@abmco.in`)**
-    > Subject: Combine email + WhatsApp client checklists at ABMCO  
-    > Hi ABMCO team, I noticed you handle GST, bookkeeping, and compliance in Hyderabad. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_abmco`) turns each client's monthly document request into one password-free link you can send by email or WhatsApp—with live file review and revision notes. Free Starter supports 3 active packets (no card). Open to testing 1 packet? — Subhasish *(Reply "no thanks" to opt out.)*
-12. **CA Firm Sudhakar (`beta_sudhakar`, `cafirmsudhakar@gmail.com`)**
-    > Subject: Password-free GST & startup onboarding links for CA Firm Sudhakar  
-    > Hi Sudhakar team, I saw you cover monthly/quarterly GST returns, bookkeeping, and startup registrations from Miyapur, Hyderabad. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sudhakar`) collects bank statements, invoices, and KYC docs on one mobile-friendly link with zero client passwords. Free Starter covers 3 active packets (no card). Open to trying one checklist? — Subhasish *(Reply "no thanks" to opt out.)*
-13. **V Ramaratnam & Company (`beta_vrco`, `info@vramaratnam.com`)**
-    > Subject: Client intake checklist for outsourced accounting at VRCO  
-    > Hi VRCO team, I saw your Chennai offices handle financial & accounting outsourcing and GST compliance. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_vrco`) helps collect monthly client PDFs cleanly via one password-free link with Approve/Request Revision tracking and audit history. Free Starter covers 3 active packets (no card). Would your team test 1 client checklist? — Subhasish *(Reply "no thanks" to opt out.)*
-14. **Grover S & Company (`beta_gscca`, `groversandcompany@gmail.com`)**
-    > Subject: Simpler GSTR-1/3B & ITC invoice collection for GSCCA  
-    > Hi Grover S & Company team, I noticed you handle GSTR-1/3B, ITC matching, bookkeeping, and Virtual CFO work across Delhi NCR. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_gscca`) keeps monthly sales/purchase invoices and bank PDFs in one password-free checklist link—no logins, live email invites + WhatsApp share. Free Starter supports 3 active packets (no card). Open to a 1-client test? — Subhasish *(Reply "no thanks" to opt out.)*
-15. **Pujara & Co. (`beta_pujara`, `office@pujaraandco.com`)**
-    > Subject: Zero-login monthly checklists for Pujara & Co. Virtual CFO clients  
-    > Hi Pujara & Co. team, I noticed you offer bookkeeping, GST returns, and Virtual CFO services from Satellite, Ahmedabad. ChasePacket (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_pujara`) gives founders one password-free mobile link to upload monthly bank statements and invoices, with Approve/Request Revision review built in. Free Starter covers 3 active packets (no card). Open to trying it on 1 client? — Subhasish *(Reply "no thanks" to opt out.)*
+## 5. Short 40-Second Demo Script & Core Objections
+- **0–5s:** *"Collecting GST invoices and bank PDFs without forcing client logins."*
+- **5–16s:** Open `/app` → **Create First Packet** (opens **India GST & Monthly Bookkeeping Kit**) → enter synthetic client → send email invite or tap **Share on WhatsApp**.
+- **16–28s:** Open `/p/<token>` in incognito phone → upload PDF (live `%` progress bar) → type name to sign off.
+- **28–40s:** Back in `/app` → **Approve** or **Request Revision** (*"Missing page 2"*) → note **Rotate Portal Link** revokes exposed bearer links.
+- **Objections:**
+  - *"We use WhatsApp."* → *"Keep WhatsApp—drop one ChasePacket link into it so uploads land cleanly with Approved/Needs Revision status."*
+  - *"Why `notify.kiranabook.online`?"* → *"Temporary zero-budget beta sending subdomain (`SPF/DKIM/DMARC: PASS`); dedicated ChasePacket domain follows first paying firms."*
+  - *"Is it safe for live client docs?"* → *"During beta we recommend **synthetic test data only** until formal Indian DPDP/legal review completes."*

@@ -200,3 +200,68 @@ test('Mailer: resolveReplyToAddress skips .local defaults and strips header char
   assert.equal(resolveReplyToAddress({ supportEmail: 'info@kiranabook.online' }), 'info@kiranabook.online');
   assert.equal(resolveReplyToAddress({ supportEmail: 'info@kiranabook.online' }, 'Help <help@example.com>\r\nBcc:evil@x.com'), 'help@example.com');
 });
+
+test('Pre-outreach readiness v1.2.4: legal accuracy, India positioning, Free Starter limits, and email/billing UI guards', async () => {
+  // Check static pages removed US W-9 & undated competitor prices
+  for (const file of ['landing.html', 'seo-bookkeepers.html', 'seo-compare-content-snare.html']) {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, file), 'utf8');
+    assert.doesNotMatch(html, /\bW-9\b/i, `${file}: should not reference US W-9 on India-focused pages`);
+    assert.doesNotMatch(html, /\$35\/mo|\$9,900\/yr|Clinked/i, `${file}: should not cite undated competitor pricing`);
+  }
+
+  // Check app.js hides admin email test card when live & disables paid checkout when billingMode === 'disabled'
+  const appJs = fs.readFileSync(path.join(PUBLIC_DIR, 'app.js'), 'utf8');
+  assert.match(appJs, /adminTestCard\.classList\.toggle\('hidden',\s*!\(state\.system\?\.isPlatformAdmin\s*&&\s*isManualEmail\)\)/);
+  assert.match(appJs, /const isManualEmail = !state\.system \|\| state\.system\.emailProvider === 'outbox_audit_mode'/);
+  assert.match(appJs, /state\.system\.billingMode === 'disabled'/);
+  assert.match(appJs, /btn\.disabled = true/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-readiness-'));
+  const app = await createAppServer({
+    dbPath: path.join(tmpDir, 'ready.sqlite'),
+    uploadDir: path.join(tmpDir, 'uploads'),
+    supportEmail: 'desk@example.org',
+    reminderPollMs: 0,
+    port: 0
+  });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+
+  try {
+    // /privacy injects SUPPORT_EMAIL dynamically, lists actual providers, retains Draft & synthetic notice
+    const privHtml = await (await fetch(`${base}/privacy`)).text();
+    assert.match(privHtml, /desk@example\.org/);
+    assert.doesNotMatch(privHtml, /__SUPPORT_EMAIL_PLACEHOLDER__|OWNER_SUPPORT_EMAIL/);
+    assert.match(privHtml, /Render/);
+    assert.match(privHtml, /Turso/);
+    assert.match(privHtml, /Brevo/);
+    assert.match(privHtml, /Draft for Qualified Legal Review/i);
+    assert.match(privHtml, /synthetic\/test data only/i);
+
+    // /terms explicitly states billing disabled & retains Draft warning
+    const termsHtml = await (await fetch(`${base}/terms`)).text();
+    assert.match(termsHtml, /billingMode:\s*disabled/i);
+    assert.match(termsHtml, /Draft for Qualified Legal/i);
+    assert.match(termsHtml, /synthetic\/test data only/i);
+
+    // Register synthetic user and confirm exact Free Starter limits & India GST template order
+    const reg = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Synth', workspace_name: 'Synth Co', email: 'synth@example.com', password: 'strongpassword123' })
+    });
+    const cookie = (reg.headers.get('set-cookie') || '').split(';')[0];
+    const meJson = await (await fetch(`${base}/api/auth/me`, { headers: { Cookie: cookie } })).json();
+    assert.equal(meJson.usage.planLimits.maxActivePackets, 3);
+    assert.equal(meJson.usage.planLimits.maxFileBytes, 5 * 1024 * 1024);
+    assert.equal(meJson.usage.planLimits.allowPinLock, false);
+    assert.equal(meJson.usage.planLimits.allowAutoReminders, false);
+    assert.equal(meJson.system.billingMode, 'disabled');
+
+    const tplJson = await (await fetch(`${base}/api/templates`, { headers: { Cookie: cookie } })).json();
+    assert.equal(tplJson.templates[0].id, 'tpl_india_gst_monthly', 'India GST template must be primary first preset');
+  } finally {
+    app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
