@@ -74,7 +74,8 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
     config,
     to: client.email,
     subject,
-    text: bodyPreview
+    text: bodyPreview,
+    replyTo: config.supportEmail
   });
 
   const nowIso = new Date().toISOString();
@@ -107,7 +108,12 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
     workspaceId: packet.workspace_id,
     packetId: packet.id,
     eventName: 'reminder_dispatched',
-    metadata: { triggeredBy, deliveryStatus: mailRes.deliveryStatus, provider: mailRes.provider }
+    metadata: {
+      triggeredBy,
+      deliveryStatus: mailRes.deliveryStatus,
+      provider: mailRes.provider,
+      ...(mailRes.messageId ? { messageId: mailRes.messageId } : {})
+    }
   });
 
   return db.get(`SELECT * FROM reminder_logs WHERE id = ?`, [logId]);

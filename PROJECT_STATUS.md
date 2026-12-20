@@ -9,28 +9,32 @@
 
 ## 1. Completed and Verified
 - **Live Hosting & Persistence:** Render Free + Turso HTTP (`turso_http`) + `db_blob` storage verified across overnight sleep/restart (`42989e4`). Live `/health` checked `2026-12-20`: `200 OK`, `emailProvider: "outbox_audit_mode"`, `billingMode: "disabled"`.
-- **Read-Only DNS Audit of `kiranabook.online` (`2026-12-20`):** Verified Zoho Mail MX (`mx/mx2/mx3.zoho.in`), root SPF (`v=spf1 include:zoho.in ~all`), Zoho DKIM (`zmail._domainkey`), and parent DMARC (`v=DMARC1; p=quarantine; adkim=r; aspf=r;`). Confirmed `notify.kiranabook.online` is unused (`ENOTFOUND`).
+- **Brevo Sending Subdomain DNS Verified Live (`2026-12-20`, Read-Only Check):**
+  - `TXT notify.kiranabook.online` → `brevo-code:e1c86905c24dc1445441acb3a30ba503` ✅
+  - `CNAME brevo1._domainkey.notify.kiranabook.online` → `b1.notify-kiranabook-online.dkim.brevo.com` ✅
+  - `CNAME brevo2._domainkey.notify.kiranabook.online` → `b2.notify-kiranabook-online.dkim.brevo.com` ✅
+  - Root Zoho MX (`mx/mx2/mx3.zoho.in`) & parent DMARC (`v=DMARC1; p=quarantine; adkim=r; aspf=r;`) verified untouched ✅
+  - *Note:* `_dmarc.notify.kiranabook.online` returns `ENOTFOUND`; Brevo marks DMARC green via RFC 7489 parent-domain inheritance (`adkim=r` relaxed alignment passes cleanly — zero GoDaddy change needed).
+- **Hardened Brevo Mailer & Kill-Switch (`v1.1.7`):** Added `EMAIL_ENABLED=false` kill-switch (`config.js`, `render.yaml`, `.env.example`), `FROM_EMAIL`/recipient validation, secret redaction (`redactSecrets`), `messageId` capture, `replyTo` routing (`info@kiranabook.online`), structured non-secret error logging, and comprehensive unit tests (`tests/mailer.test.js`).
 - **UI/UX Polish & Accessibility (`181d4aa`):** Shared zero-dependency `public/ui.js`, design tokens, 8-state button transitions, fixed toast stack above modals (`z-index: 100`), real XHR `%` upload progress bar, `novalidate` inline validation, ARIA landmarks/tabs/modals, `prefers-reduced-motion`, and CSP compliance (`tests/ui.test.js`).
 - **Cross-Tenant Analytics Isolation (`872655f`):** Platform-wide `publicFunnel`, `referralSources`, and global live MRR gated strictly behind `ADMIN_EMAIL`.
-- **Automated Test Suite & CI:** `npm test` green (`tests/chasepacket.test.js` + `tests/ui.test.js`).
+- **Automated Test Suite & CI:** GitHub Actions CI green on `e8dc0c2`, `872655f`, and `70be51d`.
 - **Manual Sharing Workflow:** Honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'`, Copy Portal Link, Copy Share Message, Share on WhatsApp, Open in Email (`mailto:`).
-- **Brevo `replyTo` Safety Prep (`1.1.6`):** Added optional sanitized `replyTo` support in `src/services/mailer.js` (`outbox_audit_mode` remains active until domain auth & delivery test pass).
-- **Founder Operating Docs:** [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (see **D-009**), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
+- **Founder Operating Docs:** [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-009**, **D-010**), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
 
-## 2. Implemented (Pending Live Verification)
-- **India GST & Monthly Bookkeeping Preset (`tpl_india_gst_monthly`)** & **end-to-end `?ref=` attribution** (live on `70be51d`, gated by `ADMIN_EMAIL` on `872655f`).
+## 2. Implemented (Production Email Intentionally Disabled Pending Controlled Test)
+- **Brevo transactional mailer (`src/services/mailer.js`):** Ready for `FROM_EMAIL=chasepacket@notify.kiranabook.online`, `SUPPORT_EMAIL=info@kiranabook.online`, and `BREVO_API_KEY`. Protected by `EMAIL_ENABLED=false` in `render.yaml`.
+- **India GST & Monthly Bookkeeping Preset (`tpl_india_gst_monthly`)** & **end-to-end `?ref=` attribution**.
 - **Accurate Landing & SEO Copy + Rich Link Previews** (`canonical`, `og:*`, `twitter:card`).
-- **Optional `replyTo` header in `src/services/mailer.js`** (`1.1.6`).
 
 ## 3. In Progress
-- Waiting for **EXP-04** baseline once beta traffic starts; keeping `outbox_audit_mode` active until `notify.kiranabook.online` passes Brevo DKIM/DMARC + real inbox delivery test.
+- Waiting for **Brevo sender creation (`chasepacket@notify.kiranabook.online`) + API key** and one controlled test email to owner's own inbox before switching `EMAIL_ENABLED=true`.
 
 ## 4. Blocked by Owner Action (See [OWNER_ACTIONS.md](./OWNER_ACTIONS.md))
-1. **Brevo Domain Record Retrieval (Next Physical Action):** Add `notify.kiranabook.online` in Brevo → **Settings → Senders, Domains & IPs → Domains** (do not touch GoDaddy or Zoho yet; do not use `gajrakkha.vercel.app`).
-2. **GoDaddy Subdomain DNS Addition** (only after reviewing Brevo's exact generated records — root Zoho MX/SPF/DKIM/DMARC remain untouched).
-3. **Physical Android device smoke check** (in progress separately).
-4. **Outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
-5. **Deferred post-beta:** Dedicated `chasepacket.*` domain, payment merchant KYC (Dodo/Razorpay), and human legal/CA review of DPDP/GST/RBI draft notices.
+1. **Create sender `chasepacket@notify.kiranabook.online` in Brevo** (Next single physical action — auto-verified because domain is already authenticated; no inbox required).
+2. **Generate Brevo API key & configure Render env vars** (`EMAIL_ENABLED=false`, `BREVO_API_KEY`, `FROM_EMAIL`, `SUPPORT_EMAIL` — never paste API keys in chat).
+3. **Controlled delivery test** to owner's own inbox verifying `SPF/DKIM/DMARC = PASS` before setting `EMAIL_ENABLED=true`.
+4. **Physical Android device smoke check** & **outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
 
 ## 5. Live Actual Metrics (Zero Fabricated Numbers)
 - **Qualified Prospects Researched:** `5` (+ 1 reserve)

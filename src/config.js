@@ -52,7 +52,8 @@ export function loadConfig(overrides = {}) {
   const tursoAuthToken = overrides.tursoAuthToken ?? process.env.TURSO_AUTH_TOKEN ?? '';
   const storageDriver = overrides.storageDriver ?? process.env.STORAGE_DRIVER ?? (tursoDatabaseUrl ? 'db_blob' : 'local');
 
-  // Email providers
+  // Email providers (EMAIL_ENABLED=false acts as a strict production kill-switch even when keys are configured)
+  const emailEnabled = Boolean(overrides.emailEnabled ?? (process.env.EMAIL_ENABLED !== 'false'));
   const resendApiKey = overrides.resendApiKey ?? process.env.RESEND_API_KEY ?? '';
   const brevoApiKey = overrides.brevoApiKey ?? process.env.BREVO_API_KEY ?? '';
   const smtpHost = overrides.smtpHost ?? process.env.SMTP_HOST ?? '';
@@ -87,6 +88,7 @@ export function loadConfig(overrides = {}) {
     tursoAuthToken,
     storageDriver,
     appBaseUrl,
+    emailEnabled,
     resendApiKey,
     brevoApiKey,
     smtpHost,

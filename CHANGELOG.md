@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.7] - 2026-12-20
+### Brevo Transactional Integration Hardening & `EMAIL_ENABLED` Kill-Switch
+- Independently verified live DNS for `notify.kiranabook.online` (`brevo-code` TXT, `brevo1`/`brevo2` DKIM CNAMEs live; Zoho MX & parent `_dmarc.kiranabook.online` untouched; DMARC inherited cleanly via `adkim=r`).
+- Added `EMAIL_ENABLED=false` kill-switch across [config.js](./src/config.js), [mailer.js](./src/services/mailer.js), [render.yaml](./render.yaml), and [.env.example](./.env.example) so production remains safely in `outbox_audit_mode` even after `BREVO_API_KEY` is added.
+- Hardened [mailer.js](./src/services/mailer.js) with `FROM_EMAIL`/recipient validation, secret redaction (`redactSecrets`), Brevo `messageId` extraction, `Accept: application/json`, and concise non-secret error logging; wired `replyTo: config.supportEmail` and `messageId` metadata in [reminders.js](./src/services/reminders.js).
+- Added [tests/mailer.test.js](./tests/mailer.test.js) covering Brevo success, invalid `.local` sender rejection, HTTP `401`/`429`/`500` & network timeout failure redaction, `EMAIL_ENABLED=false` fallback, and `dispatchPacketReminder()` audit logging.
+- Updated [PROJECT_STATUS.md](./PROJECT_STATUS.md), [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-010**), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md).
+
 ## [1.1.6] - 2026-12-20
 ### Email Authentication Decision (`D-009`) & Reply-To Support
 - Verified read-only public DNS baseline of `kiranabook.online` (Zoho Mail MX/SPF/DKIM + `p=quarantine; adkim=r; aspf=r;` DMARC; `notify.kiranabook.online` unused).

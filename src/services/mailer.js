@@ -145,28 +145,60 @@ async function sendViaSmtp({ host, port, user, pass, secure, from, to, replyTo =
   }
 }
 
+function redactSecrets(text, config) {
+  let out = String(text || '');
+  for (const secret of [config?.brevoApiKey, config?.resendApiKey, config?.smtpPass]) {
+    if (secret && String(secret).length >= 6) {
+      out = out.split(String(secret)).join('[REDACTED]');
+    }
+  }
+  return out;
+}
+
+function isUsableEmail(addr) {
+  return Boolean(addr && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(addr) && !addr.toLowerCase().endsWith('.local'));
+}
+
 export function getActiveEmailProvider(config) {
-  if (config.resendApiKey) return 'resend';
-  if (config.brevoApiKey) return 'brevo';
-  if (config.smtpHost) return 'smtp';
+  if (config?.emailEnabled === false) return 'outbox_audit_mode';
+  if (config?.resendApiKey) return 'resend';
+  if (config?.brevoApiKey) return 'brevo';
+  if (config?.smtpHost) return 'smtp';
   return 'outbox_audit_mode';
 }
 
 export function resolveReplyToAddress(config, explicitReplyTo = '') {
   const candidate = sanitizeSmtpAddress(explicitReplyTo || config?.supportEmail || '');
-  if (!candidate || !candidate.includes('@') || candidate.toLowerCase().endsWith('.local')) return '';
+  if (!isUsableEmail(candidate)) return '';
   return candidate;
 }
 
-export async function sendTransactionalEmail({ config, to, subject, text, replyTo = '' }) {
+export async function sendTransactionalEmail({ config, to, subject, text, replyTo = '', fetchImpl = globalThis.fetch }) {
   const provider = getActiveEmailProvider(config);
+  const safeFrom = sanitizeSmtpAddress(config?.fromEmail || '');
+  const safeTo = sanitizeSmtpAddress(to);
+  const safeSubject = sanitizeHeaderValue(subject);
   const safeReplyTo = resolveReplyToAddress(config, replyTo);
+
+  if (provider === 'outbox_audit_mode') {
+    const reason = config?.emailEnabled === false
+      ? 'Email disabled by EMAIL_ENABLED=false kill-switch'
+      : 'No email API/SMTP configured';
+    return { channel: 'outbox_log', provider: 'outbox_audit_mode', deliveryStatus: 'logged_no_provider', detail: reason };
+  }
+
+  if (!isUsableEmail(safeTo)) {
+    return { channel: 'email', provider, deliveryStatus: 'failed', detail: 'Invalid recipient email address.' };
+  }
+  if ((provider === 'brevo' || provider === 'resend') && !isUsableEmail(safeFrom)) {
+    return { channel: 'email', provider, deliveryStatus: 'failed', detail: 'FROM_EMAIL must be a valid authenticated non-.local address.' };
+  }
 
   if (provider === 'resend') {
     try {
-      const payload = { from: config.fromEmail, to: [to], subject, text };
+      const payload = { from: safeFrom, to: [safeTo], subject: safeSubject, text: String(text || '') };
       if (safeReplyTo) payload.reply_to = safeReplyTo;
-      const resp = await fetch('https://api.resend.com/emails', {
+      const resp = await fetchImpl('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${config.resendApiKey}`,
@@ -175,35 +207,54 @@ export async function sendTransactionalEmail({ config, to, subject, text, replyT
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15000)
       });
-      const body = await resp.text().catch(() => '');
-      return { channel: 'email', provider: 'resend', deliveryStatus: resp.ok ? 'sent' : 'failed', detail: body.slice(0, 200) };
+      const rawBody = await resp.text().catch(() => '');
+      const detail = redactSecrets(rawBody, config).slice(0, 200);
+      if (!resp.ok) {
+        console.warn(`[Mailer:resend] HTTP ${resp.status} delivery failed`);
+        return { channel: 'email', provider: 'resend', deliveryStatus: 'failed', detail: `HTTP ${resp.status}: ${detail}` };
+      }
+      let messageId = '';
+      try { messageId = String(JSON.parse(rawBody)?.id || ''); } catch {}
+      return { channel: 'email', provider: 'resend', deliveryStatus: 'sent', messageId, detail: messageId || detail };
     } catch (err) {
-      return { channel: 'email', provider: 'resend', deliveryStatus: 'failed', detail: err.message };
+      const msg = redactSecrets(err?.message || 'Unknown error', config).slice(0, 200);
+      console.warn(`[Mailer:resend] Request error: ${msg}`);
+      return { channel: 'email', provider: 'resend', deliveryStatus: 'failed', detail: msg };
     }
   }
 
   if (provider === 'brevo') {
     try {
       const payload = {
-        sender: { email: config.fromEmail, name: 'ChasePacket' },
-        to: [{ email: to }],
-        subject,
-        textContent: text
+        sender: { email: safeFrom, name: 'ChasePacket' },
+        to: [{ email: safeTo }],
+        subject: safeSubject,
+        textContent: String(text || '')
       };
       if (safeReplyTo) payload.replyTo = { email: safeReplyTo, name: 'ChasePacket Support' };
-      const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      const resp = await fetchImpl('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
           'api-key': config.brevoApiKey,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
         },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15000)
       });
-      const body = await resp.text().catch(() => '');
-      return { channel: 'email', provider: 'brevo', deliveryStatus: resp.ok ? 'sent' : 'failed', detail: body.slice(0, 200) };
+      const rawBody = await resp.text().catch(() => '');
+      const detail = redactSecrets(rawBody, config).slice(0, 200);
+      if (!resp.ok) {
+        console.warn(`[Mailer:brevo] HTTP ${resp.status} delivery failed`);
+        return { channel: 'email', provider: 'brevo', deliveryStatus: 'failed', detail: `HTTP ${resp.status}: ${detail}` };
+      }
+      let messageId = '';
+      try { messageId = String(JSON.parse(rawBody)?.messageId || ''); } catch {}
+      return { channel: 'email', provider: 'brevo', deliveryStatus: 'sent', messageId, detail: messageId || detail };
     } catch (err) {
-      return { channel: 'email', provider: 'brevo', deliveryStatus: 'failed', detail: err.message };
+      const msg = redactSecrets(err?.message || 'Unknown error', config).slice(0, 200);
+      console.warn(`[Mailer:brevo] Request error: ${msg}`);
+      return { channel: 'email', provider: 'brevo', deliveryStatus: 'failed', detail: msg };
     }
   }
 
@@ -215,15 +266,17 @@ export async function sendTransactionalEmail({ config, to, subject, text, replyT
         user: config.smtpUser,
         pass: config.smtpPass,
         secure: config.smtpSecure,
-        from: config.fromEmail,
-        to,
+        from: safeFrom || config.fromEmail,
+        to: safeTo,
         replyTo: safeReplyTo,
-        subject,
+        subject: safeSubject,
         text
       });
       return { channel: 'email', provider: 'smtp', deliveryStatus: 'sent', detail: res.info };
     } catch (err) {
-      return { channel: 'email', provider: 'smtp', deliveryStatus: 'failed', detail: err.message };
+      const msg = redactSecrets(err?.message || 'Unknown error', config).slice(0, 200);
+      console.warn(`[Mailer:smtp] Delivery error: ${msg}`);
+      return { channel: 'email', provider: 'smtp', deliveryStatus: 'failed', detail: msg };
     }
   }
 
