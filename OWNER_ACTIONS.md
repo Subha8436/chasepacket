@@ -4,24 +4,21 @@
 
 ---
 
-## Completed Setup Steps
-- ✅ `notify.kiranabook.online` authenticated in Brevo & verified via public DNS (`brevo-code`, `brevo1`/`brevo2` DKIM CNAMEs; Zoho MX/DMARC untouched).
-- ✅ Sender `chasepacket@notify.kiranabook.online` shows **Verified** in Brevo.
+## Completed Verification Milestones
+- ✅ `notify.kiranabook.online` authenticated in Brevo & live DNS verified (Zoho MX/DMARC untouched).
+- ✅ Sender `chasepacket@notify.kiranabook.online` **Verified** in Brevo.
 - ✅ Render environment variables saved (`EMAIL_ENABLED=false`, `FROM_EMAIL`, `SUPPORT_EMAIL`, `BREVO_API_KEY`, `ADMIN_EMAIL=subhasish@kiranabook.online`).
+- ✅ **Controlled Test Email PASSED (`2026-12-20`):** Arrived in Zoho Inbox (`subhasish@kiranabook.online`) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, and **`header.from=notify.kiranabook.online`**. *(Global `EMAIL_ENABLED=false` remains active.)*
 
 ---
 
-## Next Single Physical Action (1 Minute — Explicit Approval Gate)
-**Ensure your admin account exists & approve sending exactly ONE test email to `subhasish@kiranabook.online`.**
+## Next Action (Waiting for Owner Approval — No Render Change Yet)
+**Review [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md) and confirm whether I should implement the 2 High-priority safety guards first** (10-minute manual reminder cooldown + max 3 retry cap + 2-minute revision-notice dedupe — all while keeping `EMAIL_ENABLED=false`).
 
-1. If you have **not** already created a workspace account on `https://chasepacket.onrender.com/app` using **`subhasish@kiranabook.online`**, register one there now (or skip if it already exists).
-2. Reply here with **`approved to send 1 test email`** (do **not** paste your password or API key).
-3. Wait for me to guide you through triggering the single authenticated test to `subhasish@kiranabook.online` (or opening Zoho Mail to verify `SPF/DKIM/DMARC = PASS` and `Reply-To: info@kiranabook.online`). Global `EMAIL_ENABLED=false` stays **unchanged** throughout.
-
----
+- **No Render or GoDaddy change is needed right now.**
+- Only **after** those guards are deployed and verified will I ask you to flip `EMAIL_ENABLED=true` and run the Phase C smoke test to your own Zoho inbox.
 
 ## Queued Later (Do NOT Do Yet)
-1. Inspect test email headers in Zoho Mail (`SPF = PASS`, `DKIM = PASS`, `DMARC = PASS`, inbox placement, `Reply-To: info@kiranabook.online`).
-2. Only **after** the test passes, decide whether to flip `EMAIL_ENABLED=true`.
-3. Physical Android smoke check (`https://chasepacket.onrender.com/app`).
-4. Outreach send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+1. Enable `EMAIL_ENABLED=true` in Render (Phase B of [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md)).
+2. Physical Android smoke check (`https://chasepacket.onrender.com/app`).
+3. Outreach send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).

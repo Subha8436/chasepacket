@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.9] - 2026-12-20
+### Verified Zoho Inbox Delivery (`SPF/DKIM/DMARC: PASS`) & Email Trigger Audit
+- Recorded verified live inbox delivery of the controlled test email (`chasepacket@notify.kiranabook.online` → `subhasish@kiranabook.online` Zoho Inbox) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, and **`header.from=notify.kiranabook.online`**.
+- Audited all 5 customer-facing/admin email triggers and documented pre-activation hardening gaps, phased activation checklist, and <60s rollback procedure in [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md).
+- Updated [PROJECT_STATUS.md](./PROJECT_STATUS.md), [SECURITY_AUDIT.md](./SECURITY_AUDIT.md), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md). **Global `EMAIL_ENABLED=false` remains unchanged.**
+
 ## [1.1.8] - 2026-12-20
 ### Admin-Only Controlled Email-Test Endpoint (`D-011`)
 - Added `sendControlledTestEmail()` in [mailer.js](./src/services/mailer.js) locked strictly to `config.adminEmail`, cloning config locally with `emailEnabled: true` so global `EMAIL_ENABLED=false` stays untouched.
