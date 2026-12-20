@@ -223,6 +223,12 @@
             <button type="button" class="btn btn-danger-outline btn-sm" id="btn-delete-ws">Permanently Delete Workspace</button>
           </div>
         </div>
+        <div id="admin-email-test-card" class="card hidden" style="margin-top: 18px; border-color: var(--accent-border); background: #f0fdfa;">
+          <h3 style="margin-top: 0;">Admin Controlled Email Test</h3>
+          <p class="small muted" style="margin-top: 0;">Sends exactly <strong>one</strong> verification email strictly to your configured <span class="mono">ADMIN_EMAIL</span>. Global <span class="mono">EMAIL_ENABLED</span> remains <span class="mono">false</span>.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-admin-email-test">Send 1 Controlled Test Email</button>
+          <div id="admin-email-test-result" class="alert alert-info small hidden" role="status" aria-live="polite" style="margin-top: 12px; margin-bottom: 0;"></div>
+        </div>
       </div>
     </section>
   </main>

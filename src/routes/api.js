@@ -304,7 +304,10 @@ export function createApiHandler({ db, config }) {
             emailProvider: getActiveEmailProvider(config),
             billingMode: config.billingMode,
             storageDriver: config.storageDriver,
-            dbDriver: db.driver
+            dbDriver: db.driver,
+            isPlatformAdmin: Boolean(
+              config.adminEmail && auth.user.email && auth.user.email.toLowerCase() === config.adminEmail.toLowerCase()
+            )
           },
           usage: {
             activePackets,

@@ -226,6 +226,8 @@ function renderHeaderAndOnboarding() {
       ? 'Log initial invite message in Reminder Outbox (manual sharing — automated email is currently off)'
       : 'Send initial invite email immediately';
   }
+  const adminTestCard = document.getElementById('admin-email-test-card');
+  if (adminTestCard) adminTestCard.classList.toggle('hidden', !state.system?.isPlatformAdmin);
 }
 
 function buildShareText(packet, portalUrl) {
@@ -942,6 +944,56 @@ document.getElementById('btn-delete-ws').addEventListener('click', async (e) => 
     UI.toast(err.message, 'error');
   }
 });
+
+const adminEmailTestBtn = document.getElementById('btn-admin-email-test');
+if (adminEmailTestBtn) {
+  let adminEmailTestSentOnce = false;
+  adminEmailTestBtn.addEventListener('click', async () => {
+    if (adminEmailTestSentOnce) return;
+    if (!window.confirm('Send exactly 1 controlled test email to ADMIN_EMAIL now? Global EMAIL_ENABLED remains false.')) return;
+    const outEl = document.getElementById('admin-email-test-result');
+    adminEmailTestSentOnce = true;
+    UI.setButtonState(adminEmailTestBtn, 'loading', 'Sending once...');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const resp = await fetch('/api/admin/email-test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': state.csrfToken || ''
+        },
+        body: '{}',
+        signal: controller.signal
+      });
+      const data = await resp.json().catch(() => ({}));
+      const ok = Boolean(resp.ok && data.ok);
+      outEl.className = `alert alert-${ok ? 'success' : 'error'} small`;
+      outEl.innerHTML =
+        `<div><strong>HTTP ${resp.status}</strong> &bull; Provider: <span class="mono">${esc(data.provider || 'unknown')}</span> &bull; Status: <span class="mono">${esc(data.deliveryStatus || 'error')}</span></div>` +
+        `<div>Recipient: <span class="mono">${esc(data.recipient || '(locked)')}</span> &bull; Global EMAIL_ENABLED: <span class="mono">${esc(String(data.globalEmailEnabled ?? false))}</span></div>` +
+        (data.messageId ? `<div>Message ID: <span class="mono">${esc(data.messageId)}</span></div>` : '') +
+        `<div>Detail: ${esc(data.detail || data.error || 'No detail returned.')}</div>`;
+      outEl.classList.remove('hidden');
+      UI.setButtonState(adminEmailTestBtn, 'idle');
+      adminEmailTestBtn.disabled = true;
+      adminEmailTestBtn.textContent = ok ? '✓ Test Sent Once (Reload to Reset)' : '✕ Attempt Completed (No Auto-Retry)';
+      UI.toast(ok ? 'Provider accepted the single test email.' : `Test failed (HTTP ${resp.status}). No retry sent.`, ok ? 'success' : 'error');
+    } catch (err) {
+      outEl.className = 'alert alert-error small';
+      outEl.textContent = err && err.name === 'AbortError'
+        ? 'Request timed out. Do not retry automatically — check Brevo logs first.'
+        : 'Network error while calling /api/admin/email-test. Check Brevo logs before retrying.';
+      outEl.classList.remove('hidden');
+      UI.setButtonState(adminEmailTestBtn, 'idle');
+      adminEmailTestBtn.disabled = true;
+      adminEmailTestBtn.textContent = '✕ Attempt Stopped (No Auto-Retry)';
+      UI.toast('Request interrupted. No auto-retry sent.', 'error');
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
 
 async function refreshDashboardData() {
   const [meData, pktData, tplData, cliData] = await Promise.all([

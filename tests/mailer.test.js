@@ -217,7 +217,9 @@ test('Admin email-test endpoint: enforces auth, CSRF, admin role, recipient lock
     const userCookie = (userReg.headers.get('set-cookie') || '').split(';')[0];
     const userCsrf = (await userReg.json()).csrfToken;
 
-    // 2. Non-admin with valid CSRF -> 403 FORBIDDEN
+    // 2. Non-admin with valid CSRF -> 403 FORBIDDEN & isPlatformAdmin === false
+    const userMe = await (await fetch(`${base}/api/auth/me`, { headers: { Cookie: userCookie } })).json();
+    assert.equal(userMe.system.isPlatformAdmin, false);
     const nonAdmin = await fetch(`${base}/api/admin/email-test`, {
       method: 'POST',
       headers: { Cookie: userCookie, 'X-CSRF-Token': userCsrf, 'Content-Type': 'application/json' },
@@ -234,6 +236,8 @@ test('Admin email-test endpoint: enforces auth, CSRF, admin role, recipient lock
     });
     const adminCookie = (adminReg.headers.get('set-cookie') || '').split(';')[0];
     const adminCsrf = (await adminReg.json()).csrfToken;
+    const adminMe = await (await fetch(`${base}/api/auth/me`, { headers: { Cookie: adminCookie } })).json();
+    assert.equal(adminMe.system.isPlatformAdmin, true);
 
     // 3. Missing CSRF token -> 403 CSRF_FAILED
     const noCsrf = await fetch(`${base}/api/admin/email-test`, {
