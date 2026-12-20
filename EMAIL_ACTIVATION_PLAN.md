@@ -20,14 +20,14 @@
 
 ---
 
-## 2. Pre-Activation Hardening Required (Recommended Before `EMAIL_ENABLED=true`)
+## 2. Pre-Activation Hardening Required — **Phase A COMPLETED (`v1.2.0`)**
 
-| Priority | Gap Identified | Required Minimal Fix |
-|----------|----------------|----------------------|
-| **High** | No rate limit / cooldown on `POST /api/packets/:id/remind` | Enforce per-packet cooldown (e.g., max 1 manual reminder per 10 minutes + per-workspace cap) and return `429` with clear retry hint. |
-| **High** | Infinite `+1 hour` retry loop on permanent failure (`src/services/reminders.js`) | Count consecutive `failed` rows for the packet in `reminder_logs`; stop auto-retrying after 3 consecutive failures (`next_reminder_at = NULL`). |
-| **Medium** | `POST /api/packets` defaults `cp-send-now` checked | When `EMAIL_ENABLED` turns `true`, ensure dummy test packets use your own email (`subhasish@kiranabook.online`) and warn clearly before sending to real clients. |
-| **Medium** | No duplicate guard on `needs_revision` notice | Skip sending a second identical `revision_notice` if one was sent for the same packet within the last 2 minutes (or require explicit note change). |
+| Priority | Gap Identified | Status & Implementation |
+|----------|----------------|-------------------------|
+| **High** | No rate limit / cooldown on `POST /api/packets/:id/remind` | **DONE (`v1.2.0`):** DB-backed 10-minute per-packet cooldown (`429 REMINDER_COOLDOWN`) + per-workspace `15 / 15m` burst limiter (`429 RATE_LIMITED`). |
+| **High** | Infinite `+1 hour` retry loop on permanent failure (`src/services/reminders.js`) | **DONE (`v1.2.0`):** `MAX_CONSECUTIVE_FAILURES = 3` — halts auto-retries (`next_reminder_at = NULL`) and logs non-secret warning after 3 consecutive failures. |
+| **Medium** | No duplicate guard on `needs_revision` notice | **DONE (`v1.2.0`):** 2-minute DB-backed dedupe per packet + subject (`revisionNoticeSkipped: true`). Also tagged initial invites explicitly as `initial_invite` in `reminder_logs`. |
+| **Medium** | `POST /api/packets` defaults `cp-send-now` checked | Operational awareness: when `EMAIL_ENABLED` turns `true`, use your own email (`subhasish@kiranabook.online`) on any test packet first. |
 | **Low** | `isProcessingQueue` is in-memory only | Acceptable while running 1 Render Free instance; replace with DB atomic claim before scaling to 2+ instances. |
 | **Post-Beta** | Shared `SUPPORT_EMAIL` `Reply-To` & no bounce webhook | Route `Reply-To` per workspace owner if desired; add Brevo transactional webhook (`hard_bounce`, `spam`) to suppress bad addresses automatically. |
 

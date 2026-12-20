@@ -4,21 +4,22 @@
 
 ---
 
-## Completed Verification Milestones
-- ✅ `notify.kiranabook.online` authenticated in Brevo & live DNS verified (Zoho MX/DMARC untouched).
+## Completed Milestones
+- ✅ `notify.kiranabook.online` authenticated in Brevo & verified via DNS (Zoho MX/DMARC untouched).
 - ✅ Sender `chasepacket@notify.kiranabook.online` **Verified** in Brevo.
-- ✅ Render environment variables saved (`EMAIL_ENABLED=false`, `FROM_EMAIL`, `SUPPORT_EMAIL`, `BREVO_API_KEY`, `ADMIN_EMAIL=subhasish@kiranabook.online`).
-- ✅ **Controlled Test Email PASSED (`2026-12-20`):** Arrived in Zoho Inbox (`subhasish@kiranabook.online`) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, and **`header.from=notify.kiranabook.online`**. *(Global `EMAIL_ENABLED=false` remains active.)*
+- ✅ Controlled test email arrived in Zoho Inbox (`subhasish@kiranabook.online`) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, **`header.from=notify.kiranabook.online`**.
+- ✅ **Phase A Pre-Activation Hardening (`v1.2.0`):** 10-min manual reminder cooldown, `15/15m` workspace burst limiter, max 3 retry cap, 2-min revision dedupe, and `initial_invite` audit tagging implemented and tested.
 
 ---
 
-## Next Action (Waiting for Owner Approval — No Render Change Yet)
-**Review [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md) and confirm whether I should implement the 2 High-priority safety guards first** (10-minute manual reminder cooldown + max 3 retry cap + 2-minute revision-notice dedupe — all while keeping `EMAIL_ENABLED=false`).
+## Next Single Physical Action (Phase B — Enable `EMAIL_ENABLED=true` Only When Ready)
+**In Render Dashboard → `chasepacket` → Environment:**
+1. Change **`EMAIL_ENABLED`** from `false` to **`true`** and tap **Save Changes**.
+2. Wait ~60 seconds, then reply **`enabled`**.
+3. I will confirm `/health` switches to `"emailProvider": "brevo"`, and then guide you through one **Phase C** live smoke test packet sent **strictly to your own `subhasish@kiranabook.online` inbox**.
 
-- **No Render or GoDaddy change is needed right now.**
-- Only **after** those guards are deployed and verified will I ask you to flip `EMAIL_ENABLED=true` and run the Phase C smoke test to your own Zoho inbox.
+*(Emergency rollback anytime: flip `EMAIL_ENABLED` back to `false` in Render — takes < 60s.)*
 
-## Queued Later (Do NOT Do Yet)
-1. Enable `EMAIL_ENABLED=true` in Render (Phase B of [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md)).
-2. Physical Android smoke check (`https://chasepacket.onrender.com/app`).
-3. Outreach send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+## Queued After Phase C
+1. Physical Android smoke check (`https://chasepacket.onrender.com/app`).
+2. Outreach send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).

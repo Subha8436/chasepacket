@@ -4,6 +4,29 @@ import { trackEvent } from './analytics.js';
 import { sendTransactionalEmail } from './mailer.js';
 
 let isProcessingQueue = false;
+export const MAX_CONSECUTIVE_FAILURES = 3;
+export const MANUAL_REMINDER_COOLDOWN_MS = 10 * 60 * 1000;
+export const REVISION_DEDUPE_MS = 2 * 60 * 1000;
+
+export async function getCooldownRemainingSec(db, { workspaceId, packetId, triggeredBy, subject = '', cooldownMs }) {
+  const latest = subject
+    ? await db.get(
+        `SELECT created_at FROM reminder_logs
+         WHERE workspace_id = ? AND packet_id = ? AND triggered_by = ? AND subject = ? AND delivery_status != 'failed'
+         ORDER BY created_at DESC LIMIT 1`,
+        [workspaceId, packetId, triggeredBy, subject]
+      )
+    : await db.get(
+        `SELECT created_at FROM reminder_logs
+         WHERE workspace_id = ? AND packet_id = ? AND triggered_by = ? AND delivery_status != 'failed'
+         ORDER BY created_at DESC LIMIT 1`,
+        [workspaceId, packetId, triggeredBy]
+      );
+  if (!latest?.created_at) return 0;
+  const elapsedMs = Date.now() - Date.parse(latest.created_at);
+  if (Number.isNaN(elapsedMs) || elapsedMs >= cooldownMs) return 0;
+  return Math.max(1, Math.ceil((cooldownMs - elapsedMs) / 1000));
+}
 
 export function computeNextReminderAt(dueDateStr, cadenceDays = [3, 0, -3, -7], now = new Date()) {
   if (!dueDateStr) return null;
@@ -75,7 +98,8 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
     to: client.email,
     subject,
     text: bodyPreview,
-    replyTo: config.supportEmail
+    replyTo: config.supportEmail,
+    fetchImpl: config.fetchImpl || globalThis.fetch
   });
 
   const nowIso = new Date().toISOString();
@@ -91,7 +115,16 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
   let nextReminderAt = null;
   if (planRules.allowAutoReminders) {
     if (mailRes.deliveryStatus === 'failed') {
-      nextReminderAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const recent = await db.all(
+        `SELECT delivery_status FROM reminder_logs WHERE packet_id = ? ORDER BY created_at DESC LIMIT ?`,
+        [packet.id, MAX_CONSECUTIVE_FAILURES]
+      );
+      if (recent.length >= MAX_CONSECUTIVE_FAILURES && recent.every((r) => r.delivery_status === 'failed')) {
+        nextReminderAt = null;
+        console.warn(`[Reminders] Halted auto-retries for packet ${packet.id} after ${MAX_CONSECUTIVE_FAILURES} consecutive failures`);
+      } else {
+        nextReminderAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      }
     } else {
       let cadence = [3, 0, -3, -7];
       try {

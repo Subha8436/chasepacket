@@ -24,16 +24,17 @@
 - **Manual Sharing Workflow:** Honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'`, Copy Portal Link, Copy Share Message, Share on WhatsApp, Open in Email (`mailto:`).
 - **Founder Operating Docs:** [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-009**–**D-011**), [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
 
-## 2. Implemented (Global Production Email Still Disabled)
-- **Production email (`EMAIL_ENABLED=false`):** Safely kept in `outbox_audit_mode` until pre-activation guards from [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md) are shipped and owner approves enabling `EMAIL_ENABLED=true`.
+## 2. Implemented (Global Production Email Still Disabled Pending Phase B)
+- **Phase A Email Hardening (`v1.2.0`):** DB-backed 10-minute per-packet manual reminder cooldown (`429 REMINDER_COOLDOWN`) + `15 / 15m` workspace burst limiter, max 3 consecutive retry cap (`next_reminder_at = NULL`), 2-minute revision-notice dedupe (`revisionNoticeSkipped: true`), and explicit `initial_invite` audit tag.
+- **Production email (`EMAIL_ENABLED=false`):** Safely kept in `outbox_audit_mode` until owner flips `EMAIL_ENABLED=true` for Phase B/C controlled workflow smoke test.
 - **India GST & Monthly Bookkeeping Preset (`tpl_india_gst_monthly`)** & **end-to-end `?ref=` attribution**.
 - **Accurate Landing & SEO Copy + Rich Link Previews** (`canonical`, `og:*`, `twitter:card`).
 
 ## 3. In Progress
-- Ready to implement the two High-priority email safety guards (manual reminder cooldown + max 3 retry cap) prior to recommending `EMAIL_ENABLED=true`.
+- Phase A hardening completed; ready for owner decision on **Phase B** (`EMAIL_ENABLED=true` + Phase C live workflow smoke test to `subhasish@kiranabook.online`).
 
 ## 4. Blocked by Owner Action (See [OWNER_ACTIONS.md](./OWNER_ACTIONS.md))
-1. **Approve Phase A pre-activation hardening** (or approve `EMAIL_ENABLED=true` directly after hardening ships).
+1. **Approve & execute Phase B (`EMAIL_ENABLED=true` in Render)** followed by Phase C 1-packet smoke test to `subhasish@kiranabook.online`.
 2. **Physical Android device smoke check** & **outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
 
 ## 5. Live Actual Metrics (Zero Fabricated Numbers)

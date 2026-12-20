@@ -303,3 +303,123 @@ test('Admin email-test endpoint: enforces auth, CSRF, admin role, recipient lock
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Phase A hardening: manual cooldown, revision-notice dedupe, initial_invite tag, and max 3 retry cap', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-hardening-'));
+  const app = await createAppServer({
+    dbPath: path.join(tmpDir, 'harden.sqlite'),
+    uploadDir: path.join(tmpDir, 'uploads'),
+    emailEnabled: true,
+    brevoApiKey: FAKE_KEY,
+    fromEmail: 'chasepacket@notify.kiranabook.online',
+    supportEmail: 'info@kiranabook.online',
+    reminderPollMs: 0,
+    port: 0,
+    fetchImpl: async () => new Response('upstream failure', { status: 500 })
+  });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // Test retry cap on Solo plan (3 consecutive failures -> next_reminder_at becomes NULL)
+    const now = new Date().toISOString();
+    const soloWs = newId('ws');
+    const soloCli = newId('cli');
+    const soloPkt = newId('pkt');
+    await app.db.run(`INSERT INTO workspaces (id, name, slug, plan, created_at) VALUES (?, 'Solo Firm', 'solo-firm', 'solo', ?)`, [soloWs, now]);
+    await app.db.run(`INSERT INTO clients (id, workspace_id, name, email, created_at) VALUES (?, ?, 'Bad Email', 'bad@example.com', ?)`, [soloCli, soloWs, now]);
+    await app.db.run(
+      `INSERT INTO packets (id, workspace_id, client_id, title, portal_token, status, next_reminder_at, created_at, updated_at) VALUES (?, ?, ?, 'Retry Test', 'aabbccddeeff00112233445566778899', 'sent', ?, ?, ?)`,
+      [soloPkt, soloWs, soloCli, now, now, now]
+    );
+    await dispatchPacketReminder({ db: app.db, config: app.config, packetId: soloPkt, triggeredBy: 'scheduler' });
+    let pktRow = await app.db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [soloPkt]);
+    assert.ok(pktRow.next_reminder_at, 'Failure #1 should schedule retry');
+    await dispatchPacketReminder({ db: app.db, config: app.config, packetId: soloPkt, triggeredBy: 'scheduler' });
+    pktRow = await app.db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [soloPkt]);
+    assert.ok(pktRow.next_reminder_at, 'Failure #2 should schedule retry');
+    await dispatchPacketReminder({ db: app.db, config: app.config, packetId: soloPkt, triggeredBy: 'scheduler' });
+    pktRow = await app.db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [soloPkt]);
+    assert.equal(pktRow.next_reminder_at, null, 'Failure #3 must halt auto-retries');
+  } finally {
+    app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // Test HTTP cooldown & revision dedupe in disabled-email mode (logged_no_provider counts as non-failed)
+  const tmpDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-cooldown-'));
+  const app2 = await createAppServer({
+    dbPath: path.join(tmpDir2, 'cool.sqlite'),
+    uploadDir: path.join(tmpDir2, 'uploads'),
+    emailEnabled: false,
+    reminderPollMs: 0,
+    port: 0
+  });
+  await new Promise((resolve) => app2.server.listen(0, '127.0.0.1', resolve));
+  const base2 = `http://127.0.0.1:${app2.server.address().port}`;
+  try {
+    const reg = await fetch(`${base2}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Owner', workspace_name: 'Firm', email: 'cool@example.com', password: 'strongpassword123' })
+    });
+    const cookie = (reg.headers.get('set-cookie') || '').split(';')[0];
+    const csrf = (await reg.json()).csrfToken;
+
+    const pktRes = await fetch(`${base2}/api/packets`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Cooldown Packet',
+        client_name: 'Client',
+        client_email: 'client@example.com',
+        send_initial_reminder: true,
+        items: [{ title: 'Bank PDF', item_type: 'file', required: true }]
+      })
+    });
+    assert.equal(pktRes.status, 201);
+    const pkt = (await pktRes.json()).packet;
+    const initLog = await app2.db.get(`SELECT triggered_by FROM reminder_logs WHERE packet_id = ?`, [pkt.id]);
+    assert.equal(initLog.triggered_by, 'initial_invite');
+
+    // Manual nudge #1 succeeds, nudge #2 immediately hits 429 REMINDER_COOLDOWN
+    const n1 = await fetch(`${base2}/api/packets/${pkt.id}/remind`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(n1.status, 200);
+    const n2 = await fetch(`${base2}/api/packets/${pkt.id}/remind`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(n2.status, 429);
+    assert.equal((await n2.json()).code, 'REMINDER_COOLDOWN');
+
+    // Revision notice #1 logs once, duplicate #2 inside 2m sets revisionNoticeSkipped: true
+    const itemId = pkt.items[0].id;
+    const r1 = await fetch(`${base2}/api/packets/${pkt.id}/items/${itemId}/review`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'needs_revision', note: 'Missing page 2' })
+    });
+    assert.equal(r1.status, 200);
+    assert.equal(Boolean((await r1.json()).revisionNoticeSkipped), false);
+
+    const r2 = await fetch(`${base2}/api/packets/${pkt.id}/items/${itemId}/review`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: 'needs_revision', note: 'Missing page 2' })
+    });
+    assert.equal(r2.status, 200);
+    assert.equal((await r2.json()).revisionNoticeSkipped, true);
+
+    const revCount = await app2.db.get(`SELECT COUNT(*) as c FROM reminder_logs WHERE packet_id = ? AND triggered_by = 'revision_notice'`, [pkt.id]);
+    assert.equal(Number(revCount.c), 1);
+  } finally {
+    app2.close();
+    fs.rmSync(tmpDir2, { recursive: true, force: true });
+  }
+});

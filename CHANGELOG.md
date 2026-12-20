@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0] - 2026-12-20
+### Phase A Email Pre-Activation Hardening
+- Added DB-backed 10-minute per-packet manual reminder cooldown (`429 REMINDER_COOLDOWN`) + per-workspace `15/15m` burst limiter (`429 RATE_LIMITED`) on `POST /api/packets/:id/remind` ([reminders.js](./src/services/reminders.js), [api.js](./src/routes/api.js)).
+- Added `MAX_CONSECUTIVE_FAILURES = 3` cap in [reminders.js](./src/services/reminders.js) so persistent delivery failures clear `next_reminder_at = NULL` instead of looping `+1h` indefinitely.
+- Added 2-minute revision-notice deduplication (`revisionNoticeSkipped: true`) and tagged initial invites explicitly as `initial_invite` in `reminder_logs`.
+- Added integration tests in [tests/mailer.test.js](./tests/mailer.test.js) covering cooldown, dedupe, `initial_invite` tagging, and 3-failure retry stop.
+- Updated [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md), [PROJECT_STATUS.md](./PROJECT_STATUS.md), [SECURITY_AUDIT.md](./SECURITY_AUDIT.md), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md). **Global `EMAIL_ENABLED=false` remains unchanged.**
+
 ## [1.1.9] - 2026-12-20
 ### Verified Zoho Inbox Delivery (`SPF/DKIM/DMARC: PASS`) & Email Trigger Audit
 - Recorded verified live inbox delivery of the controlled test email (`chasepacket@notify.kiranabook.online` → `subhasish@kiranabook.online` Zoho Inbox) with **`SPF: PASS`**, **`DKIM: PASS`**, **`DMARC: PASS`**, and **`header.from=notify.kiranabook.online`**.

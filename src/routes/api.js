@@ -32,7 +32,13 @@ import {
   getActivePacketCount,
   recomputePacketStatus
 } from '../services/packets.js';
-import { dispatchPacketReminder, processDueReminders } from '../services/reminders.js';
+import {
+  dispatchPacketReminder,
+  getCooldownRemainingSec,
+  MANUAL_REMINDER_COOLDOWN_MS,
+  processDueReminders,
+  REVISION_DEDUPE_MS
+} from '../services/reminders.js';
 import { ALLOWED_PUBLIC_EVENTS, getWorkspaceAnalytics, sanitizeRefTag, trackEvent } from '../services/analytics.js';
 import { readUploadedBlob, removeUploadedBlob, saveUploadedBlob } from '../services/storage.js';
 import { createCheckoutSession, processBillingWebhook } from '../services/billing.js';
@@ -47,6 +53,7 @@ export function createApiHandler({ db, config }) {
   const portalSubmitLimiter = new SlidingRateLimiter({ windowMs: 5 * 60 * 1000, maxRequests: 60 });
   const publicTrackLimiter = new SlidingRateLimiter({ windowMs: 60 * 1000, maxRequests: 120 });
   const adminEmailTestLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 3 });
+  const manualRemindLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 15 });
 
   async function getAuthContext(req) {
     const cookies = parseCookies(req.headers.cookie || '');
@@ -649,7 +656,7 @@ export function createApiHandler({ db, config }) {
         const body = await readJsonBody(req, config.maxJsonBytes);
         const packet = await createPacket({ db, workspace: auth.workspace, payload: body });
         if (body.send_initial_reminder && packet.status !== 'draft') {
-          await dispatchPacketReminder({ db, config, packetId: packet.id, triggeredBy: 'manual' });
+          await dispatchPacketReminder({ db, config, packetId: packet.id, triggeredBy: 'initial_invite' });
         }
         const refreshed = await db.get(`SELECT * FROM packets WHERE id = ?`, [packet.id]);
         return sendJson(res, 201, { ok: true, packet: await formatPacketDetail(db, refreshed) });
@@ -759,20 +766,37 @@ export function createApiHandler({ db, config }) {
         );
 
         const updatedPacket = await recomputePacketStatus(db, packetId);
+        let revisionNoticeSkipped = false;
         if (decision === 'needs_revision') {
           const pktFull = await formatPacketDetail(db, updatedPacket);
           const portalUrl = `${config.appBaseUrl}/p/${updatedPacket.portal_token}`;
-          await dispatchPacketReminder({
-            db,
-            config,
+          const revSubject = `Action needed: Please update "${item.title}" for ${updatedPacket.title}`;
+          const dedupeWaitSec = await getCooldownRemainingSec(db, {
+            workspaceId: wsId,
             packetId,
             triggeredBy: 'revision_notice',
-            customSubject: `Action needed: Please update "${item.title}" for ${updatedPacket.title}`,
-            customBody: `Hi ${pktFull.client?.name || 'there'},\n\n${auth.workspace.name} reviewed "${item.title}" and requested an update:\n"${note}"\n\nRe-submit directly here (no login required): ${portalUrl}`
+            subject: revSubject,
+            cooldownMs: REVISION_DEDUPE_MS
           });
+          if (dedupeWaitSec > 0) {
+            revisionNoticeSkipped = true;
+          } else {
+            await dispatchPacketReminder({
+              db,
+              config,
+              packetId,
+              triggeredBy: 'revision_notice',
+              customSubject: revSubject,
+              customBody: `Hi ${pktFull.client?.name || 'there'},\n\n${auth.workspace.name} reviewed "${item.title}" and requested an update:\n"${note}"\n\nRe-submit directly here (no login required): ${portalUrl}`
+            });
+          }
         }
 
-        return sendJson(res, 200, { ok: true, packet: await formatPacketDetail(db, updatedPacket) });
+        return sendJson(res, 200, {
+          ok: true,
+          packet: await formatPacketDetail(db, updatedPacket),
+          ...(revisionNoticeSkipped ? { revisionNoticeSkipped: true } : {})
+        });
       }
 
       // Manual reminder & reminder log
@@ -780,6 +804,25 @@ export function createApiHandler({ db, config }) {
       if (method === 'POST' && remindMatch) {
         const packet = await db.get(`SELECT id FROM packets WHERE id = ? AND workspace_id = ?`, [remindMatch[1], wsId]);
         if (!packet) return sendError(res, 404, 'Packet not found.');
+        const wsRate = manualRemindLimiter.check(`mr:${wsId}`);
+        if (!wsRate.allowed) {
+          return sendError(res, 429, `Workspace reminder limit reached. Retry in ${wsRate.retryAfterSec}s.`, 'RATE_LIMITED');
+        }
+        const waitSec = await getCooldownRemainingSec(db, {
+          workspaceId: wsId,
+          packetId: packet.id,
+          triggeredBy: 'manual',
+          cooldownMs: MANUAL_REMINDER_COOLDOWN_MS
+        });
+        if (waitSec > 0) {
+          const waitMin = Math.ceil(waitSec / 60);
+          return sendError(
+            res,
+            429,
+            `A reminder was sent recently for this packet. Please wait ~${waitMin} minute(s) before nudging again.`,
+            'REMINDER_COOLDOWN'
+          );
+        }
         const log = await dispatchPacketReminder({ db, config, packetId: packet.id, triggeredBy: 'manual' });
         return sendJson(res, 200, { ok: true, reminder: log });
       }
