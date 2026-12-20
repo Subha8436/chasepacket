@@ -55,6 +55,7 @@ export function createApiHandler({ db, config }) {
   const publicTrackLimiter = new SlidingRateLimiter({ windowMs: 60 * 1000, maxRequests: 120 });
   const adminEmailTestLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 3 });
   const manualRemindLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 15 });
+  const tokenRotateLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 5 });
 
   async function getAuthContext(req) {
     const cookies = parseCookies(req.headers.cookie || '');
@@ -798,6 +799,57 @@ export function createApiHandler({ db, config }) {
           packet: await formatPacketDetail(db, updatedPacket),
           ...(revisionNoticeSkipped ? { revisionNoticeSkipped: true } : {})
         });
+      }
+
+      // Rotate portal access token (atomic, tenant-scoped, zero email, preserves all history)
+      const rotateMatch = pathname.match(/^\/api\/packets\/([a-zA-Z0-9_]+)\/rotate-token$/);
+      if (method === 'POST' && rotateMatch) {
+        const packet = await db.get(`SELECT * FROM packets WHERE id = ? AND workspace_id = ?`, [rotateMatch[1], wsId]);
+        if (!packet) return sendError(res, 404, 'Packet not found.');
+        if (packet.status === 'archived') {
+          return sendError(res, 409, 'Archived packets cannot be rotated or reactivated.', 'PACKET_ARCHIVED');
+        }
+
+        const pktRate = tokenRotateLimiter.check(`rot:p:${packet.id}`);
+        const wsRate = tokenRotateLimiter.check(`rot:w:${wsId}`);
+        if (!pktRate.allowed || !wsRate.allowed) {
+          const retry = Math.max(pktRate.retryAfterSec || 0, wsRate.retryAfterSec || 0);
+          return sendError(res, 429, `Too many link rotations. Retry in ${retry}s.`, 'RATE_LIMITED');
+        }
+
+        const nowIso = new Date().toISOString();
+        let rotated = false;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const nextToken = randomHex(24); // crypto.randomBytes(24) -> 48 lowercase hex chars
+          try {
+            const updateRes = await db.run(
+              `UPDATE packets
+               SET portal_token = ?, updated_at = ?
+               WHERE id = ? AND workspace_id = ? AND portal_token = ? AND status != 'archived'`,
+              [nextToken, nowIso, packet.id, wsId, packet.portal_token]
+            );
+            if (Number(updateRes?.changes || 0) === 0) {
+              return sendError(res, 409, 'Packet state changed during rotation. Refresh and retry.', 'ROTATION_CONFLICT');
+            }
+            rotated = true;
+            break;
+          } catch (err) {
+            if (!String(err?.message || '').toLowerCase().includes('unique')) throw err;
+          }
+        }
+        if (!rotated) {
+          return sendError(res, 500, 'Could not generate a unique portal token. Please retry.');
+        }
+
+        await trackEvent(db, {
+          workspaceId: wsId,
+          packetId: packet.id,
+          eventName: 'portal_token_rotated',
+          metadata: { reason: 'manual_rotation', status: packet.status }
+        });
+
+        const refreshed = await db.get(`SELECT * FROM packets WHERE id = ? AND workspace_id = ?`, [packet.id, wsId]);
+        return sendJson(res, 200, { ok: true, packet: await formatPacketDetail(db, refreshed) });
       }
 
       // Manual reminder & reminder log

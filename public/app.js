@@ -630,6 +630,7 @@ async function openPacketDetail(packetId, triggerEl = null) {
         <a class="btn btn-secondary btn-sm" href="${esc(waHref)}" target="_blank" rel="noopener">Share on WhatsApp</a>
         <a class="btn btn-secondary btn-sm" href="${esc(mailHref)}">Open in Email</a>
         <button type="button" class="btn btn-secondary btn-sm" id="dm-nudge-btn">${isManualEmail ? 'Log Reminder' : 'Send Nudge Now'}</button>
+        ${packet.status !== 'archived' ? `<button type="button" class="btn btn-danger-outline btn-sm" id="dm-rotate-btn">Rotate Portal Link</button>` : ''}
         ${packet.status !== 'archived' ? `<button type="button" class="btn btn-danger-outline btn-sm" id="dm-archive-btn">Archive Packet</button>` : ''}
       </div>
       <div id="dm-feedback" class="alert alert-success small hidden" role="status" aria-live="polite"></div>
@@ -709,6 +710,23 @@ async function openPacketDetail(packetId, triggerEl = null) {
         showModalFeedback(err.message, 'error');
       }
     });
+
+    const rotateBtn = document.getElementById('dm-rotate-btn');
+    if (rotateBtn) {
+      rotateBtn.addEventListener('click', async () => {
+        if (!window.confirm('Rotate this portal link? The old link and any unlocked client PIN sessions will immediately stop working. No email will be sent automatically.')) return;
+        UI.setButtonState(rotateBtn, 'loading', 'Rotating...');
+        try {
+          await apiFetch(`/api/packets/${packet.id}/rotate-token`, { method: 'POST', body: '{}' });
+          await openPacketDetail(packet.id);
+          await refreshDashboardData();
+          showModalFeedback('Portal link rotated! Old link is now invalid. Copy and share the new link manually.', 'success');
+        } catch (err) {
+          UI.setButtonState(rotateBtn, 'error', 'Failed');
+          showModalFeedback(err.message, 'error');
+        }
+      });
+    }
 
     const archBtn = document.getElementById('dm-archive-btn');
     if (archBtn) {

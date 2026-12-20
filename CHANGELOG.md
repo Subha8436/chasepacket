@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2] - 2026-12-20
+### Permanent Portal Token Rotation & Incident Containment
+- Added authenticated, CSRF-protected, tenant-scoped, rate-limited (`5/15m` per packet & workspace) `POST /api/packets/:id/rotate-token` ([api.js](./src/routes/api.js)) using `crypto.randomBytes(24)` (`randomHex(24)`, 48 lowercase hex chars) with atomic conditional `UPDATE`.
+- Invalidates the old link (`404 PORTAL_NOT_FOUND`) and all previously issued PIN unlock cookies immediately; rejects archived packets (`409 PACKET_ARCHIVED`); preserves all packet items, uploaded files, approvals, and `reminder_logs`; logs non-secret `portal_token_rotated` audit event; sends **zero** automatic emails.
+- Added confirmation-protected **Rotate Portal Link** button (`#dm-rotate-btn`) in packet detail modal ([app.js](./public/app.js)) displaying the rotated link only to the authenticated business user with Copy Link support.
+- Added full integration test suite in [tests/rotate-token.test.js](./tests/rotate-token.test.js).
+- Updated [PROJECT_STATUS.md](./PROJECT_STATUS.md), [SECURITY_AUDIT.md](./SECURITY_AUDIT.md), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md). *(Archived QA packet untouched; zero production tokens rotated during deployment; `EMAIL_ENABLED=true` and `billingMode: "disabled"` unchanged.)*
+
 ## [1.2.1] - 2026-12-20
 ### Scheduler Batch Cap (`MAX_REMINDERS_PER_RUN = 5`) & FIFO Ordering
 - Enforced conservative **`MAX_REMINDERS_PER_RUN = 5`** hard cap (clamped against oversized caller overrides) and FIFO ordering (`ORDER BY p.next_reminder_at ASC, p.created_at ASC`) in `processDueReminders()` ([reminders.js](./src/services/reminders.js)); returns `batchLimit: 5` on `POST /api/reminders/run` ([api.js](./src/routes/api.js)).
