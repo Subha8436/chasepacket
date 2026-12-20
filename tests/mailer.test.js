@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getActiveEmailProvider, resolveReplyToAddress, sendTransactionalEmail } from '../src/services/mailer.js';
+import { getActiveEmailProvider, resolveReplyToAddress, sendControlledTestEmail, sendTransactionalEmail } from '../src/services/mailer.js';
 import { initDatabase, newId } from '../src/db/database.js';
 import { loadConfig } from '../src/config.js';
 import { dispatchPacketReminder } from '../src/services/reminders.js';
+import { createAppServer } from '../src/server.js';
 
 const FAKE_KEY = 'xkeysib-test-secret-do-not-leak-9999';
 
@@ -153,6 +154,148 @@ test('Reminders: dispatchPacketReminder logs cleanly under EMAIL_ENABLED=false k
     assert.equal(log.delivery_status, 'logged_no_provider');
   } finally {
     db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Admin email-test endpoint: enforces auth, CSRF, admin role, recipient lock, rate limits, and keeps EMAIL_ENABLED=false', async () => {
+  const missingAdmin = await sendControlledTestEmail({
+    config: { emailEnabled: false, brevoApiKey: FAKE_KEY, fromEmail: 'chasepacket@notify.kiranabook.online', adminEmail: '' },
+    fetchImpl: async () => { throw new Error('Should not be called'); }
+  });
+  assert.equal(missingAdmin.deliveryStatus, 'failed');
+  assert.match(missingAdmin.detail, /ADMIN_EMAIL/i);
+
+  const noCreds = await sendControlledTestEmail({
+    config: { emailEnabled: false, fromEmail: 'chasepacket@notify.kiranabook.online', adminEmail: 'subhasish@kiranabook.online' },
+    fetchImpl: async () => { throw new Error('Should not be called'); }
+  });
+  assert.equal(noCreds.deliveryStatus, 'failed');
+  assert.match(noCreds.detail, /No email provider/i);
+
+  let mode = 'success';
+  const sentPayloads = [];
+  const mockFetch = async (url, init) => {
+    sentPayloads.push({ url, body: JSON.parse(init.body) });
+    if (mode === 'fail') {
+      return new Response(`bad key ${FAKE_KEY}`, { status: 401 });
+    }
+    return new Response(JSON.stringify({ messageId: `<ctrl-${sentPayloads.length}@notify.kiranabook.online>` }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-admin-mail-'));
+  const app = await createAppServer({
+    dbPath: path.join(tmpDir, 'admin.sqlite'),
+    uploadDir: path.join(tmpDir, 'uploads'),
+    emailEnabled: false,
+    brevoApiKey: FAKE_KEY,
+    fromEmail: 'chasepacket@notify.kiranabook.online',
+    supportEmail: 'info@kiranabook.online',
+    adminEmail: 'subhasish@kiranabook.online',
+    reminderPollMs: 0,
+    port: 0,
+    fetchImpl: mockFetch
+  });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Unauthenticated -> 401
+    const unauth = await fetch(`${base}/api/admin/email-test`, { method: 'POST', body: '{}' });
+    assert.equal(unauth.status, 401);
+
+    // Register non-admin user
+    const userReg = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Regular User', workspace_name: 'User Co', email: 'other@example.com', password: 'strongpassword123' })
+    });
+    const userCookie = (userReg.headers.get('set-cookie') || '').split(';')[0];
+    const userCsrf = (await userReg.json()).csrfToken;
+
+    // 2. Non-admin with valid CSRF -> 403 FORBIDDEN
+    const nonAdmin = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: userCookie, 'X-CSRF-Token': userCsrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(nonAdmin.status, 403);
+    assert.equal((await nonAdmin.json()).code, 'FORBIDDEN');
+
+    // Register admin user
+    const adminReg = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: 'Admin User', workspace_name: 'ChasePacket HQ', email: 'subhasish@kiranabook.online', password: 'strongpassword123' })
+    });
+    const adminCookie = (adminReg.headers.get('set-cookie') || '').split(';')[0];
+    const adminCsrf = (await adminReg.json()).csrfToken;
+
+    // 3. Missing CSRF token -> 403 CSRF_FAILED
+    const noCsrf = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(noCsrf.status, 403);
+    assert.equal((await noCsrf.json()).code, 'CSRF_FAILED');
+
+    // 4. Caller-supplied recipient -> 400 RECIPIENT_LOCKED (attempt #1 of 3)
+    const badRecipient = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'X-CSRF-Token': adminCsrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: 'attacker@evil.example' })
+    });
+    assert.equal(badRecipient.status, 400);
+    assert.equal((await badRecipient.json()).code, 'RECIPIENT_LOCKED');
+    assert.equal(sentPayloads.length, 0);
+
+    // 5. Successful delivery locked to ADMIN_EMAIL (attempt #2 of 3)
+    const okRes = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'X-CSRF-Token': adminCsrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(okRes.status, 200);
+    const okJson = await okRes.json();
+    assert.equal(okJson.ok, true);
+    assert.equal(okJson.provider, 'brevo');
+    assert.equal(okJson.recipient, 'subhasish@kiranabook.online');
+    assert.equal(okJson.globalEmailEnabled, false);
+    assert.deepEqual(sentPayloads[0].body.to, [{ email: 'subhasish@kiranabook.online' }]);
+    assert.deepEqual(sentPayloads[0].body.replyTo, { email: 'info@kiranabook.online', name: 'ChasePacket Support' });
+
+    // Confirm global /health remains outbox_audit_mode
+    const health = await (await fetch(`${base}/health`)).json();
+    assert.equal(health.emailProvider, 'outbox_audit_mode');
+
+    // 6. Upstream provider failure -> 502 with redacted secret (attempt #3 of 3)
+    mode = 'fail';
+    const failRes = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'X-CSRF-Token': adminCsrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(failRes.status, 502);
+    const failJson = await failRes.json();
+    assert.equal(failJson.ok, false);
+    assert.doesNotMatch(failJson.detail, new RegExp(FAKE_KEY));
+    assert.match(failJson.detail, /\[REDACTED\]/);
+
+    // 7. Rate limited on 4th attempt inside 15-minute window -> 429 RATE_LIMITED
+    const rlRes = await fetch(`${base}/api/admin/email-test`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'X-CSRF-Token': adminCsrf, 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(rlRes.status, 429);
+    assert.equal((await rlRes.json()).code, 'RATE_LIMITED');
+  } finally {
+    app.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

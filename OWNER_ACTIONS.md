@@ -4,29 +4,24 @@
 
 ---
 
-## Next Single Physical Action (2 Minutes, ₹0): Add the Sender Identity in Brevo
-*(Because `notify.kiranabook.online` is already authenticated, Brevo automatically bypasses the 6-digit email verification code — no inbox or MX record on `notify.kiranabook.online` is needed.)*
-
-1. Open **Brevo** (`https://app.brevo.com/`).
-2. Go to **Settings → Senders, Domains & IPs → Senders**.
-3. Tap **Add a sender**.
-4. Enter:
-   - **From name:** `ChasePacket`
-   - **From email:** `chasepacket@notify.kiranabook.online`
-5. Tap **Save** and confirm it shows **Verified / Authenticated** (no warning triangle).
-6. Reply here once it shows verified — then I will give you the exact single Render env-var step to generate the API key and run a controlled test to your own inbox while keeping `EMAIL_ENABLED=false`.
+## Completed Setup Steps
+- ✅ `notify.kiranabook.online` authenticated in Brevo & verified via public DNS (`brevo-code`, `brevo1`/`brevo2` DKIM CNAMEs; Zoho MX/DMARC untouched).
+- ✅ Sender `chasepacket@notify.kiranabook.online` shows **Verified** in Brevo.
+- ✅ Render environment variables saved (`EMAIL_ENABLED=false`, `FROM_EMAIL`, `SUPPORT_EMAIL`, `BREVO_API_KEY`, `ADMIN_EMAIL=subhasish@kiranabook.online`).
 
 ---
 
-## Queued After Sender Step (Do NOT Do Yet)
-1. **Create Brevo API key & add Render env vars (keeping email OFF):**
-   - `EMAIL_ENABLED` = `false` *(production stays safely in `outbox_audit_mode`)*
-   - `BREVO_API_KEY` = *(paste directly in Render — never in chat)*
-   - `FROM_EMAIL` = `chasepacket@notify.kiranabook.online`
-   - `SUPPORT_EMAIL` = `info@kiranabook.online` *(routes client `Reply-To` replies to your monitored Zoho inbox)*
-2. **Controlled test email** to your own inbox verifying `SPF/DKIM/DMARC = PASS` and no Spam placement — **only after** this passes do we flip `EMAIL_ENABLED=true`.
-3. **Physical Android smoke check** (`https://chasepacket.onrender.com/app` layout/zoom/inline errors).
-4. **Outreach send authorization** for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+## Next Single Physical Action (1 Minute — Explicit Approval Gate)
+**Ensure your admin account exists & approve sending exactly ONE test email to `subhasish@kiranabook.online`.**
 
-## Deferred Until First Paying Revenue
-- Dedicated `chasepacket.*` domain, payment merchant KYC (Dodo/Razorpay), human legal/CA review (DPDP/GST/RBI).
+1. If you have **not** already created a workspace account on `https://chasepacket.onrender.com/app` using **`subhasish@kiranabook.online`**, register one there now (or skip if it already exists).
+2. Reply here with **`approved to send 1 test email`** (do **not** paste your password or API key).
+3. Wait for me to guide you through triggering the single authenticated test to `subhasish@kiranabook.online` (or opening Zoho Mail to verify `SPF/DKIM/DMARC = PASS` and `Reply-To: info@kiranabook.online`). Global `EMAIL_ENABLED=false` stays **unchanged** throughout.
+
+---
+
+## Queued Later (Do NOT Do Yet)
+1. Inspect test email headers in Zoho Mail (`SPF = PASS`, `DKIM = PASS`, `DMARC = PASS`, inbox placement, `Reply-To: info@kiranabook.online`).
+2. Only **after** the test passes, decide whether to flip `EMAIL_ENABLED=true`.
+3. Physical Android smoke check (`https://chasepacket.onrender.com/app`).
+4. Outreach send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).

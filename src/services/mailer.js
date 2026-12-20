@@ -282,3 +282,56 @@ export async function sendTransactionalEmail({ config, to, subject, text, replyT
 
   return { channel: 'outbox_log', provider: 'outbox_audit_mode', deliveryStatus: 'logged_no_provider', detail: 'No email API/SMTP configured' };
 }
+
+/**
+ * Narrowly scoped single test-email helper strictly locked to config.adminEmail.
+ * Temporarily enables sending only inside a local config clone without changing
+ * global EMAIL_ENABLED=false or any customer/invite/reminder flow.
+ */
+export async function sendControlledTestEmail({ config, fetchImpl = globalThis.fetch }) {
+  const recipient = sanitizeSmtpAddress(config?.adminEmail || '');
+  if (!isUsableEmail(recipient)) {
+    return {
+      channel: 'email',
+      provider: 'none',
+      deliveryStatus: 'failed',
+      recipient: '',
+      messageId: '',
+      detail: 'ADMIN_EMAIL must be configured with a valid non-.local email address.'
+    };
+  }
+
+  const testConfig = { ...config, emailEnabled: true };
+  const provider = getActiveEmailProvider(testConfig);
+  if (provider === 'outbox_audit_mode') {
+    return {
+      channel: 'outbox_log',
+      provider: 'outbox_audit_mode',
+      deliveryStatus: 'failed',
+      recipient,
+      messageId: '',
+      detail: 'No email provider credentials are configured.'
+    };
+  }
+
+  const res = await sendTransactionalEmail({
+    config: testConfig,
+    to: recipient,
+    replyTo: config?.supportEmail || '',
+    subject: '[ChasePacket Test] Controlled transactional email verification',
+    text: [
+      'This is a single controlled verification email sent from ChasePacket.',
+      '',
+      `Provider: ${provider}`,
+      `From: ${config?.fromEmail || ''}`,
+      `Reply-To: ${resolveReplyToAddress(config) || '(none)'}`,
+      `Global EMAIL_ENABLED remains: ${config?.emailEnabled !== false ? 'true' : 'false'}`,
+      `Timestamp (UTC): ${new Date().toISOString()}`,
+      '',
+      'No customer notifications, invitations, or reminders are enabled by this test.'
+    ].join('\n'),
+    fetchImpl
+  });
+
+  return { ...res, recipient, messageId: res.messageId || '' };
+}

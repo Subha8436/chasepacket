@@ -22,19 +22,19 @@
 - **Manual Sharing Workflow:** Honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'`, Copy Portal Link, Copy Share Message, Share on WhatsApp, Open in Email (`mailto:`).
 - **Founder Operating Docs:** [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-009**, **D-010**), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
 
-## 2. Implemented (Production Email Intentionally Disabled Pending Controlled Test)
-- **Brevo transactional mailer (`src/services/mailer.js`):** Ready for `FROM_EMAIL=chasepacket@notify.kiranabook.online`, `SUPPORT_EMAIL=info@kiranabook.online`, and `BREVO_API_KEY`. Protected by `EMAIL_ENABLED=false` in `render.yaml`.
+## 2. Implemented (Production Email Intentionally Disabled Pending Explicit Approval)
+- **Admin-Only Controlled Email-Test Endpoint (`v1.1.8`, `POST /api/admin/email-test`):** Authenticated + CSRF-protected + strictly rate-limited (`3 / 15m` per user and global) + restricted strictly to `ADMIN_EMAIL` (`subhasish@kiranabook.online`). Rejects caller-supplied `to`/`recipient`/`email` fields (`400 RECIPIENT_LOCKED`), clones config locally via `sendControlledTestEmail()`, and leaves global `EMAIL_ENABLED=false` (`outbox_audit_mode`) **100% untouched**. **Zero test email sent yet — awaiting owner's explicit approval.**
+- **Brevo transactional mailer (`src/services/mailer.js`):** Configured with `FROM_EMAIL=chasepacket@notify.kiranabook.online`, `SUPPORT_EMAIL=info@kiranabook.online`, and `BREVO_API_KEY` in Render; sender verified in Brevo. Protected by `EMAIL_ENABLED=false`.
 - **India GST & Monthly Bookkeeping Preset (`tpl_india_gst_monthly`)** & **end-to-end `?ref=` attribution**.
 - **Accurate Landing & SEO Copy + Rich Link Previews** (`canonical`, `og:*`, `twitter:card`).
 
 ## 3. In Progress
-- Waiting for **Brevo sender creation (`chasepacket@notify.kiranabook.online`) + API key** and one controlled test email to owner's own inbox before switching `EMAIL_ENABLED=true`.
+- Waiting for **owner's explicit approval** to trigger exactly one controlled verification email to `subhasish@kiranabook.online` via `POST /api/admin/email-test`.
 
 ## 4. Blocked by Owner Action (See [OWNER_ACTIONS.md](./OWNER_ACTIONS.md))
-1. **Create sender `chasepacket@notify.kiranabook.online` in Brevo** (Next single physical action — auto-verified because domain is already authenticated; no inbox required).
-2. **Generate Brevo API key & configure Render env vars** (`EMAIL_ENABLED=false`, `BREVO_API_KEY`, `FROM_EMAIL`, `SUPPORT_EMAIL` — never paste API keys in chat).
-3. **Controlled delivery test** to owner's own inbox verifying `SPF/DKIM/DMARC = PASS` before setting `EMAIL_ENABLED=true`.
-4. **Physical Android device smoke check** & **outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
+1. **Explicit approval to send 1 controlled test email** to `subhasish@kiranabook.online` (and ensure an account registered with `subhasish@kiranabook.online` exists on `https://chasepacket.onrender.com/app` so the admin check passes).
+2. **Inspect Zoho inbox headers** (`SPF/DKIM/DMARC = PASS`, `Reply-To: info@kiranabook.online`) before deciding whether to flip `EMAIL_ENABLED=true`.
+3. **Physical Android device smoke check** & **outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
 
 ## 5. Live Actual Metrics (Zero Fabricated Numbers)
 - **Qualified Prospects Researched:** `5` (+ 1 reserve)

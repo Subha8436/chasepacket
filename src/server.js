@@ -53,7 +53,11 @@ const ROUTE_MAP = {
 };
 
 export async function createAppServer(overrides = {}) {
-  const config = { ...loadConfig(overrides), allowDirectPlanSwitch: Boolean(overrides.allowDirectPlanSwitch) };
+  const config = {
+    ...loadConfig(overrides),
+    allowDirectPlanSwitch: Boolean(overrides.allowDirectPlanSwitch),
+    ...(overrides.fetchImpl ? { fetchImpl: overrides.fetchImpl } : {})
+  };
   const db = await initDatabase(config);
   const handleApi = createApiHandler({ db, config });
   const startedAt = Date.now();

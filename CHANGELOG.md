@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.8] - 2026-12-20
+### Admin-Only Controlled Email-Test Endpoint (`D-011`)
+- Added `sendControlledTestEmail()` in [mailer.js](./src/services/mailer.js) locked strictly to `config.adminEmail`, cloning config locally with `emailEnabled: true` so global `EMAIL_ENABLED=false` stays untouched.
+- Added `POST /api/admin/email-test` in [api.js](./src/routes/api.js) (plus test-friendly `fetchImpl` injection in [server.js](./src/server.js)) enforcing auth (`401`), CSRF (`403`), `ADMIN_EMAIL` role (`403`), rate limit (`3 / 15m` per user & global → `429`), and recipient lock (`400 RECIPIENT_LOCKED`).
+- Added comprehensive integration test in [tests/mailer.test.js](./tests/mailer.test.js) covering `401`, `403 FORBIDDEN`, `403 CSRF_FAILED`, `400 RECIPIENT_LOCKED`, `200` success with `globalEmailEnabled: false`, `502` secret-redacted failure, and `429` rate limiting.
+- Updated [PROJECT_STATUS.md](./PROJECT_STATUS.md), [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-011**), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), and [SECURITY_AUDIT.md](./SECURITY_AUDIT.md). **No real test email has been sent yet.**
+
 ## [1.1.7] - 2026-12-20
 ### Brevo Transactional Integration Hardening & `EMAIL_ENABLED` Kill-Switch
 - Independently verified live DNS for `notify.kiranabook.online` (`brevo-code` TXT, `brevo1`/`brevo2` DKIM CNAMEs live; Zoho MX & parent `_dmarc.kiranabook.online` untouched; DMARC inherited cleanly via `adkim=r`).

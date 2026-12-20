@@ -36,7 +36,7 @@ import { dispatchPacketReminder, processDueReminders } from '../services/reminde
 import { ALLOWED_PUBLIC_EVENTS, getWorkspaceAnalytics, sanitizeRefTag, trackEvent } from '../services/analytics.js';
 import { readUploadedBlob, removeUploadedBlob, saveUploadedBlob } from '../services/storage.js';
 import { createCheckoutSession, processBillingWebhook } from '../services/billing.js';
-import { getActiveEmailProvider } from '../services/mailer.js';
+import { getActiveEmailProvider, sendControlledTestEmail } from '../services/mailer.js';
 
 const SESSION_COOKIE = '__cp_session';
 
@@ -46,6 +46,7 @@ export function createApiHandler({ db, config }) {
   const pinGlobalLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 20 });
   const portalSubmitLimiter = new SlidingRateLimiter({ windowMs: 5 * 60 * 1000, maxRequests: 60 });
   const publicTrackLimiter = new SlidingRateLimiter({ windowMs: 60 * 1000, maxRequests: 120 });
+  const adminEmailTestLimiter = new SlidingRateLimiter({ windowMs: 15 * 60 * 1000, maxRequests: 3 });
 
   async function getAuthContext(req) {
     const cookies = parseCookies(req.headers.cookie || '');
@@ -824,6 +825,62 @@ export function createApiHandler({ db, config }) {
         return sendJson(res, 200, {
           ok: true,
           analytics: await getWorkspaceAnalytics(db, wsId, { includePlatformMetrics: isPlatformAdmin })
+        });
+      }
+
+      // Admin-only single controlled email verification (keeps global EMAIL_ENABLED=false untouched)
+      if (method === 'POST' && pathname === '/api/admin/email-test') {
+        const isPlatformAdmin = Boolean(
+          config.adminEmail && auth.user.email && auth.user.email.toLowerCase() === config.adminEmail.toLowerCase()
+        );
+        if (!isPlatformAdmin) {
+          return sendError(res, 403, 'Admin access required.', 'FORBIDDEN');
+        }
+
+        const userRate = adminEmailTestLimiter.check(`amt:${auth.user.id}`);
+        const globalRate = adminEmailTestLimiter.check('amt:global');
+        if (!userRate.allowed || !globalRate.allowed) {
+          const retry = Math.max(userRate.retryAfterSec || 0, globalRate.retryAfterSec || 0);
+          return sendError(res, 429, `Too many test emails. Retry in ${retry}s.`, 'RATE_LIMITED');
+        }
+
+        // Reject any caller-supplied recipient field; target is hardcoded to config.adminEmail
+        let body = {};
+        try {
+          body = await readJsonBody(req, 4096);
+        } catch (parseErr) {
+          if (parseErr?.statusCode && parseErr.statusCode !== 400) throw parseErr;
+          body = {};
+        }
+        if (body && typeof body === 'object' && ('to' in body || 'recipient' in body || 'email' in body)) {
+          return sendError(res, 400, 'Recipient cannot be supplied; test emails are strictly locked to ADMIN_EMAIL.', 'RECIPIENT_LOCKED');
+        }
+
+        const mailRes = await sendControlledTestEmail({
+          config,
+          fetchImpl: config.fetchImpl || globalThis.fetch
+        });
+
+        await trackEvent(db, {
+          workspaceId: wsId,
+          eventName: 'admin_email_test',
+          metadata: {
+            provider: mailRes.provider,
+            deliveryStatus: mailRes.deliveryStatus,
+            recipient: mailRes.recipient,
+            ...(mailRes.messageId ? { messageId: mailRes.messageId } : {})
+          }
+        });
+
+        const sentOk = mailRes.deliveryStatus === 'sent';
+        return sendJson(res, sentOk ? 200 : 502, {
+          ok: sentOk,
+          provider: mailRes.provider,
+          deliveryStatus: mailRes.deliveryStatus,
+          recipient: mailRes.recipient,
+          globalEmailEnabled: config.emailEnabled !== false,
+          messageId: mailRes.messageId || '',
+          detail: sentOk ? 'Controlled test email accepted by provider.' : mailRes.detail
         });
       }
 
