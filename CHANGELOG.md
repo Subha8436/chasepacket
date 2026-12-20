@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.5] - 2026-12-20
+### Final Acquisition Accuracy Pass
+- Reclassified **Prakash N & Associates** (30+ executives / 25 in 2025) to mid-sized reserve; removed incorrect `~15` headcount.
+- Updated Wave 1 candidate #3 to **Jigar Shah & Associates** (`https://jigarshahca.in/contact`, 2 named partners, total staff `UNKNOWN`); kept **ABMCO** (12 published professionals) as the only confirmed 1–15 candidate; added verified contact-page URLs (`abmco.in/#contact`, `sumkandco.com/#contact`, `jigarshahca.in/contact`, `taxomic.com/#contact`, `cadshetty.co.in/contact`, `cadeoassociates.com/contact`).
+- Corrected complete, current ready-to-send personalized draft count strictly to **`5`** across [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), and [PROJECT_STATUS.md](./PROJECT_STATUS.md).
+- Clarified **PIN lock**, **scheduled auto-reminders**, **deposit link tracking**, **expiring doc alerts**, and **paid tiers** as **planned / unavailable during beta** across [landing.html](./public/landing.html), [seo-agencies.html](./public/seo-agencies.html), and [app.html](./public/app.html).
+- Updated [OWNER_ACTIONS.md](./OWNER_ACTIONS.md). **Feature development stopped; `EMAIL_ENABLED=true` (`brevo`) and `billingMode: "disabled"` unchanged; zero emails sent.**
+
 ## [1.2.4] - 2026-12-20
 ### Pre-Outreach Readiness Audit, Trust/Legal Accuracy & Prospect Requalification
 - **Privacy & Terms ([privacy.html](./public/privacy.html), [terms.html](./public/terms.html), [server.js](./src/server.js)):** Documented actual providers (`Render`, `Turso`, `Brevo`), injected configured `SUPPORT_EMAIL` dynamically (zero hardcoded placeholder), removed unverified region/retention/certification claims, stated paid checkout is disabled during beta, added bearer-credential warning, and added synthetic-data beta notice retaining Draft for Review status.

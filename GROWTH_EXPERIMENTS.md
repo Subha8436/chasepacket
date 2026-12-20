@@ -1,9 +1,9 @@
-# Growth Experiments & 7-Day Acquisition Tracker — ChasePacket
+# Growth Experiments & 7-Day Acquisition Tracker — ChasePacket (v1.2.5)
 
 **Budget:** ₹0  
-**Target Segment:** Small, independent Indian CA, GST & bookkeeping firms  
+**Target Segment:** Small, independent Indian CA, GST & bookkeeping firms (strict 1–15 staff target; unknowns **not** assumed small)  
 **Last Updated:** 2026-12-20  
-**Strict Honesty Rule:** Targets and verified actuals are kept strictly separate. Owner QA packets are **not** counted as customers.
+**Strict Honesty Rule:** Targets and verified actuals are separate. Only complete current drafts in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md) are counted. Owner QA packets are **not** counted as customers.
 
 ---
 
@@ -11,37 +11,26 @@
 
 | KPI | Target | Verified Actual | Status |
 |---|---|---|---|
-| Candidate records listed | `25` | **`25`** *(`21` small/unknown-size + `4` larger-firm reserve)* | **LISTED** |
-| Personalized outreach drafts prepared | `15` | **`15`** *(Wave 1 #1–#5 rewritten & question-led; #6–#15 reserve)* | **READY** |
-| External outreach messages sent | `10` | **`0`** *(blocked on legal review decision + owner approval)* | **0 SENT** |
-| Prospect replies | `3` | **`0`** | Pending sends |
-| Confirmed business signups | `2` | **`0`** | Pending sends |
-| Real business pilots *(excluding owner QA packets)* | `1` | **`0`** | Pending sends |
-| Paying customers | `0` *(billing disabled)* | **`0`** | Disabled in beta |
-| Revenue | `₹0` | **`₹0`** | Disabled in beta |
+| Candidate records listed | `25` | **`25`** *(`1` confirmed 1–15, `2` named-partner / total `UNKNOWN`, `17` `UNKNOWN`, `5` mid/larger reserve)* | **LISTED** |
+| Confirmed 1–15-person prospects | `5` | **`1`** *(`ABMCO` — 12 published professionals)* | **PARTIAL** |
+| Complete, current personalized drafts ready | `5` (Wave 1) | **`5`** *(exact count present in `OUTREACH_CAMPAIGN.md`)* | **READY** |
+| External outreach messages sent | `5` (Wave 1) | **`0`** *(awaiting legal-review decision + owner approval)* | **0 SENT** |
+| Prospect replies | `2` | **`0`** | Pending sends |
+| Confirmed business signups | `1` | **`0`** | Pending sends |
+| Real business pilots *(excluding owner QA)* | `1` | **`0`** | Pending sends |
+| Paying customers / Revenue | `0 / ₹0` *(billing disabled)* | **`0 / ₹0`** | Disabled in beta |
 
 ---
 
-## 2. Requalified Wave 1 Tracker (Top 5)
+## 2. First-Wave 5 Tracker
 
-| Rank | Prospect | Ref Tag | Team Size | Contact Status | Replies / Objections | Signup | Real Pilot |
-|---|---|---|---|---|---|---|---|
-| 1 | ABMCO (A B Musani & Co.) | `beta_abmco` | ~12+ (*verified*) | Draft ready (NOT SENT) | — | No | No |
-| 2 | Prakash N & Associates | `beta_prakash` | ~15 (*verified*) | Draft ready (NOT SENT) | — | No | No |
-| 3 | S U M K & Co. | `beta_sumk` | 3 partners / total `UNKNOWN` | Draft ready (NOT SENT) | — | No | No |
-| 4 | Taxomic | `beta_taxomic` | `UNKNOWN` | Draft ready (NOT SENT) | — | No | No |
-| 5 | Dayanand Shetty & Co. | `beta_dshetty` | `UNKNOWN` | Draft ready (NOT SENT) | — | No | No |
+| Rank | Prospect | Ref Tag | Team Size Evidence | Contact Page URL | Draft Ready | Sent | Reply | Signup | Pilot |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | ABMCO (A B Musani & Co.) | `beta_abmco` | **12 published** (*confirmed 1–15*) | `abmco.in/#contact` | Yes (#1) | No | — | No | No |
+| 2 | S U M K & Co. | `beta_sumk` | 3 partners / total **`UNKNOWN`** | `sumkandco.com/#contact` | Yes (#2) | No | — | No | No |
+| 3 | Jigar Shah & Associates | `beta_jigar` | 2 partners / total **`UNKNOWN`** | `jigarshahca.in/contact` | Yes (#3) | No | — | No | No |
+| 4 | Taxomic | `beta_taxomic` | **`UNKNOWN`** | `taxomic.com/#contact` | Yes (#4) | No | — | No | No |
+| 5 | Dayanand Shetty & Co. | `beta_dshetty` | **`UNKNOWN`** | `cadshetty.co.in/contact` | Yes (#5) | No | — | No | No |
 
-- **Wave 2–3 Small/Unknown-Size (16 firms):** Deo & Associates, Sobhanadri & Co., CA Laxmikant and Associates, VAA and Company, K M Khanekar & Co., Ehtesham & Co., CA Firm Sudhakar, K.G. Maniyar & Co., Radhakrishnan S & Co., C.S. Hariharan & Co. LLP, V Ramaratnam & Company (VRCO), Grover S & Company (GSCCA), S. Daryani & Associates, CA Atul Mangal & Co., Jigar Shah & Associates, CA Shyam Bhatia & Co.
-- **Larger-Firm Reserve (4 firms, moved out of small-firm Wave 1):** Sidhi & Associates, N D Savla & Associates, TaxKitab, Pujara & Co.
-
----
-
-## 3. Daily 7-Day Execution Plan (After Owner Clearance)
-- **Day 1:** Send Top 5 Wave 1 question-led emails (`beta_abmco`, `beta_prakash`, `beta_sumk`, `beta_taxomic`, `beta_dshetty`).
-- **Day 2:** Send next 5 (`beta_deo`, `beta_sobhanadri`, `beta_laxmikant`, `beta_cavaa`, `beta_khanekar`) after reviewing Day 1 bounce/deliverability.
-- **Day 3:** Reply to all responses within 4 hours; record exact objections.
-- **Day 4:** Optional Wave 3 (`#11–#15`).
-- **Day 5:** Send **1** polite follow-up to Day 1 non-responders who didn't opt out.
-- **Day 6:** Assist any beta tester running a **synthetic-data** test packet.
-- **Day 7:** Review `referralSources` (admin Analytics tab), reply rate, and legal-review status before allowing live client financial docs.
+- **Mid-Sized / Larger-Firm Reserve (`5`, outside strict 1–15):** `Prakash N & Associates` (30+ executives / 25 in 2025), `Sidhi & Associates` (13+ offices, 5,000+ clients), `N D Savla & Associates` (70+ professionals), `TaxKitab` (25+ finance professionals), `Pujara & Co.` (5,000+ clients).
+- **`UNKNOWN` Headcount Reserve (`15`):** `Deo & Associates`, `Sobhanadri & Co.`, `CA Laxmikant and Associates`, `VAA and Company`, `K M Khanekar & Co.`, `Ehtesham & Co.`, `CA Firm Sudhakar`, `K.G. Maniyar & Co.`, `Radhakrishnan S & Co.`, `C.S. Hariharan & Co. LLP`, `V Ramaratnam & Company`, `Grover S & Company`, `S. Daryani & Associates`, `CA Atul Mangal & Co.`, `CA Shyam Bhatia & Co.`.
