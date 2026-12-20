@@ -36,6 +36,7 @@ import {
   dispatchPacketReminder,
   getCooldownRemainingSec,
   MANUAL_REMINDER_COOLDOWN_MS,
+  MAX_REMINDERS_PER_RUN,
   processDueReminders,
   REVISION_DEDUPE_MS
 } from '../services/reminders.js';
@@ -842,7 +843,7 @@ export function createApiHandler({ db, config }) {
 
       if (method === 'POST' && pathname === '/api/reminders/run') {
         const dispatched = await processDueReminders(db, config, { workspaceId: wsId });
-        return sendJson(res, 200, { ok: true, processedCount: dispatched.length, reminders: dispatched });
+        return sendJson(res, 200, { ok: true, processedCount: dispatched.length, batchLimit: MAX_REMINDERS_PER_RUN, reminders: dispatched });
       }
 
       // Secure file download

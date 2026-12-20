@@ -5,6 +5,7 @@ import { sendTransactionalEmail } from './mailer.js';
 
 let isProcessingQueue = false;
 export const MAX_CONSECUTIVE_FAILURES = 3;
+export const MAX_REMINDERS_PER_RUN = 5;
 export const MANUAL_REMINDER_COOLDOWN_MS = 10 * 60 * 1000;
 export const REVISION_DEDUPE_MS = 2 * 60 * 1000;
 
@@ -152,10 +153,11 @@ export async function dispatchPacketReminder({ db, config, packetId, triggeredBy
   return db.get(`SELECT * FROM reminder_logs WHERE id = ?`, [logId]);
 }
 
-export async function processDueReminders(db, config, { workspaceId = null } = {}) {
+export async function processDueReminders(db, config, { workspaceId = null, batchLimit = MAX_REMINDERS_PER_RUN } = {}) {
   if (isProcessingQueue) return [];
   isProcessingQueue = true;
   try {
+    const safeLimit = Math.max(1, Math.min(Math.floor(Number(batchLimit) || MAX_REMINDERS_PER_RUN), MAX_REMINDERS_PER_RUN));
     const nowIso = new Date().toISOString();
     const baseQuery = `
       SELECT p.id, w.plan
@@ -169,6 +171,7 @@ export async function processDueReminders(db, config, { workspaceId = null } = {
           SELECT 1 FROM packet_items pi
           WHERE pi.packet_id = p.id AND pi.status IN ('pending', 'needs_revision')
         )
+      ORDER BY p.next_reminder_at ASC, p.created_at ASC
     `;
     const duePackets = workspaceId
       ? await db.all(baseQuery, [workspaceId, nowIso])
@@ -180,6 +183,10 @@ export async function processDueReminders(db, config, { workspaceId = null } = {
       if (!planRules.allowAutoReminders) {
         await db.run(`UPDATE packets SET next_reminder_at = NULL WHERE id = ?`, [row.id]);
         continue;
+      }
+      if (results.length >= safeLimit) {
+        // Leave remaining eligible packets scheduled (next_reminder_at untouched) for subsequent runs
+        break;
       }
       const log = await dispatchPacketReminder({ db, config, packetId: row.id, triggeredBy: 'scheduler' });
       results.push(log);

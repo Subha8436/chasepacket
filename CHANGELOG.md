@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1] - 2026-12-20
+### Scheduler Batch Cap (`MAX_REMINDERS_PER_RUN = 5`) & FIFO Ordering
+- Enforced conservative **`MAX_REMINDERS_PER_RUN = 5`** hard cap (clamped against oversized caller overrides) and FIFO ordering (`ORDER BY p.next_reminder_at ASC, p.created_at ASC`) in `processDueReminders()` ([reminders.js](./src/services/reminders.js)); returns `batchLimit: 5` on `POST /api/reminders/run` ([api.js](./src/routes/api.js)).
+- Free-plan due rows clear `next_reminder_at = NULL` without consuming the 5-email batch; deferred eligible packets remain scheduled for later ticks.
+- Added automated test in [tests/mailer.test.js](./tests/mailer.test.js) covering batch cap clamping, FIFO order, `workspaceId` isolation, deferred-reminder preservation, and exact audit log count.
+- Recorded read-only Turso preflight results (`free / completed / NONE: 1`, `free / in_progress / NONE: 1`; **Phase B: `GO`**). **Global `EMAIL_ENABLED=false` remains unchanged.**
+
 ## [1.2.0] - 2026-12-20
 ### Phase A Email Pre-Activation Hardening
 - Added DB-backed 10-minute per-packet manual reminder cooldown (`429 REMINDER_COOLDOWN`) + per-workspace `15/15m` burst limiter (`429 RATE_LIMITED`) on `POST /api/packets/:id/remind` ([reminders.js](./src/services/reminders.js), [api.js](./src/routes/api.js)).

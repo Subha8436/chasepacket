@@ -24,14 +24,15 @@
 - **Manual Sharing Workflow:** Honest **Manual Sharing Mode** banner when `emailProvider === 'outbox_audit_mode'`, Copy Portal Link, Copy Share Message, Share on WhatsApp, Open in Email (`mailto:`).
 - **Founder Operating Docs:** [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-009**–**D-011**), [EMAIL_ACTIVATION_PLAN.md](./EMAIL_ACTIVATION_PLAN.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md).
 
-## 2. Implemented (Global Production Email Still Disabled Pending Phase B)
-- **Phase A Email Hardening (`v1.2.0`):** DB-backed 10-minute per-packet manual reminder cooldown (`429 REMINDER_COOLDOWN`) + `15 / 15m` workspace burst limiter, max 3 consecutive retry cap (`next_reminder_at = NULL`), 2-minute revision-notice dedupe (`revisionNoticeSkipped: true`), and explicit `initial_invite` audit tag.
-- **Production email (`EMAIL_ENABLED=false`):** Safely kept in `outbox_audit_mode` until owner flips `EMAIL_ENABLED=true` for Phase B/C controlled workflow smoke test.
+## 2. Implemented (Global Production Email Still Disabled — Phase B **GO**)
+- **Phase A & A2 Email Hardening (`v1.2.0`–`v1.2.1`):** DB-backed 10-minute manual reminder cooldown (`429 REMINDER_COOLDOWN`), `15 / 15m` workspace burst limiter, max 3 consecutive retry cap (`next_reminder_at = NULL`), 2-minute revision-notice dedupe (`revisionNoticeSkipped: true`), `initial_invite` audit tag, **and `MAX_REMINDERS_PER_RUN = 5` FIFO scheduler batch cap** preserving deferred reminders for subsequent runs.
+- **Turso Preflight Verified (`2026-12-20`):** `free / completed / NONE: 1`, `free / in_progress / NONE: 1` — zero paid-plan packets, zero due/scheduled reminders.
+- **Production email (`EMAIL_ENABLED=false`):** Ready for owner to flip `EMAIL_ENABLED=true` (**Phase B: `GO`**).
 - **India GST & Monthly Bookkeeping Preset (`tpl_india_gst_monthly`)** & **end-to-end `?ref=` attribution**.
 - **Accurate Landing & SEO Copy + Rich Link Previews** (`canonical`, `og:*`, `twitter:card`).
 
 ## 3. In Progress
-- Phase A hardening completed; ready for owner decision on **Phase B** (`EMAIL_ENABLED=true` + Phase C live workflow smoke test to `subhasish@kiranabook.online`).
+- Waiting for owner to flip `EMAIL_ENABLED=true` (**Phase B**) and run the 1-packet **Phase C** live workflow smoke test to `subhasish@kiranabook.online`.
 
 ## 4. Blocked by Owner Action (See [OWNER_ACTIONS.md](./OWNER_ACTIONS.md))
 1. **Approve & execute Phase B (`EMAIL_ENABLED=true` in Render)** followed by Phase C 1-packet smoke test to `subhasish@kiranabook.online`.

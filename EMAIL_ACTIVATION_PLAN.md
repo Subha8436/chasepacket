@@ -20,16 +20,19 @@
 
 ---
 
-## 2. Pre-Activation Hardening Required — **Phase A COMPLETED (`v1.2.0`)**
+## 2. Pre-Activation Hardening Required — **Phase A & A2 COMPLETED (`v1.2.0`–`v1.2.1`)**
 
 | Priority | Gap Identified | Status & Implementation |
 |----------|----------------|-------------------------|
 | **High** | No rate limit / cooldown on `POST /api/packets/:id/remind` | **DONE (`v1.2.0`):** DB-backed 10-minute per-packet cooldown (`429 REMINDER_COOLDOWN`) + per-workspace `15 / 15m` burst limiter (`429 RATE_LIMITED`). |
 | **High** | Infinite `+1 hour` retry loop on permanent failure (`src/services/reminders.js`) | **DONE (`v1.2.0`):** `MAX_CONSECUTIVE_FAILURES = 3` — halts auto-retries (`next_reminder_at = NULL`) and logs non-secret warning after 3 consecutive failures. |
+| **High** | No batch cap / FIFO ordering on `processDueReminders()` | **DONE (`v1.2.1`):** `MAX_REMINDERS_PER_RUN = 5` (clamped hard ceiling), `ORDER BY p.next_reminder_at ASC, p.created_at ASC`, clears `free` rows without starving paid rows, leaves deferred reminders untouched for next tick. |
 | **Medium** | No duplicate guard on `needs_revision` notice | **DONE (`v1.2.0`):** 2-minute DB-backed dedupe per packet + subject (`revisionNoticeSkipped: true`). Also tagged initial invites explicitly as `initial_invite` in `reminder_logs`. |
 | **Medium** | `POST /api/packets` defaults `cp-send-now` checked | Operational awareness: when `EMAIL_ENABLED` turns `true`, use your own email (`subhasish@kiranabook.online`) on any test packet first. |
 | **Low** | `isProcessingQueue` is in-memory only | Acceptable while running 1 Render Free instance; replace with DB atomic claim before scaling to 2+ instances. |
 | **Post-Beta** | Shared `SUPPORT_EMAIL` `Reply-To` & no bounce webhook | Route `Reply-To` per workspace owner if desired; add Brevo transactional webhook (`hard_bounce`, `spam`) to suppress bad addresses automatically. |
+
+**Read-Only Turso Preflight Verified (`2026-12-20`):** `free / completed / NONE: 1`, `free / in_progress / NONE: 1`. Zero paid-plan packets, zero scheduled reminders. **Phase B Status: `GO`.**
 
 ---
 

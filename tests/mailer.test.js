@@ -6,7 +6,7 @@ import path from 'node:path';
 import { getActiveEmailProvider, resolveReplyToAddress, sendControlledTestEmail, sendTransactionalEmail } from '../src/services/mailer.js';
 import { initDatabase, newId } from '../src/db/database.js';
 import { loadConfig } from '../src/config.js';
-import { dispatchPacketReminder } from '../src/services/reminders.js';
+import { dispatchPacketReminder, MAX_REMINDERS_PER_RUN, processDueReminders } from '../src/services/reminders.js';
 import { createAppServer } from '../src/server.js';
 
 const FAKE_KEY = 'xkeysib-test-secret-do-not-leak-9999';
@@ -421,5 +421,106 @@ test('Phase A hardening: manual cooldown, revision-notice dedupe, initial_invite
   } finally {
     app2.close();
     fs.rmSync(tmpDir2, { recursive: true, force: true });
+  }
+});
+
+test('Scheduler batch cap: limits to 5 FIFO reminders per run and preserves deferred packets for next run', async () => {
+  assert.equal(MAX_REMINDERS_PER_RUN, 5);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-batch-cap-'));
+  const sentOrder = [];
+  const cfg = {
+    ...loadConfig({
+      dataDir: tmpDir,
+      dbPath: path.join(tmpDir, 'batch.sqlite'),
+      emailEnabled: true,
+      brevoApiKey: FAKE_KEY,
+      fromEmail: 'chasepacket@notify.kiranabook.online',
+      supportEmail: 'info@kiranabook.online',
+      reminderPollMs: 0
+    }),
+    fetchImpl: async (_url, init) => {
+      const parsed = JSON.parse(init.body);
+      sentOrder.push(parsed.to[0].email);
+      return new Response(JSON.stringify({ messageId: `<batch-${sentOrder.length}@notify.kiranabook.online>` }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+  };
+  const db = await initDatabase(cfg);
+  try {
+    const nowIso = new Date().toISOString();
+    const soloWs = newId('ws');
+    const otherWs = newId('ws');
+    const freeWs = newId('ws');
+    await db.run(`INSERT INTO workspaces (id, name, slug, plan, created_at) VALUES (?, 'Solo A', 'solo-a', 'solo', ?)`, [soloWs, nowIso]);
+    await db.run(`INSERT INTO workspaces (id, name, slug, plan, created_at) VALUES (?, 'Solo B', 'solo-b', 'solo', ?)`, [otherWs, nowIso]);
+    await db.run(`INSERT INTO workspaces (id, name, slug, plan, created_at) VALUES (?, 'Free C', 'free-c', 'free', ?)`, [freeWs, nowIso]);
+
+    // Seed 1 overdue free packet (should be cleared without sending and must not starve solo packets)
+    const freeCli = newId('cli');
+    const freePkt = newId('pkt');
+    await db.run(`INSERT INTO clients (id, workspace_id, name, email, created_at) VALUES (?, ?, 'Free User', 'free@example.com', ?)`, [freeCli, freeWs, nowIso]);
+    await db.run(
+      `INSERT INTO packets (id, workspace_id, client_id, title, portal_token, status, due_date, next_reminder_at, created_at, updated_at) VALUES (?, ?, ?, 'Free Packet', 'ff000000000000000000000000000001', 'sent', '2099-01-01', '2020-01-01T00:00:00.000Z', ?, ?)`,
+      [freePkt, freeWs, freeCli, nowIso, nowIso]
+    );
+    await db.run(`INSERT INTO packet_items (id, packet_id, workspace_id, title, item_type, status, sort_order) VALUES (?, ?, ?, 'Doc', 'file', 'pending', 0)`, [newId('itm'), freePkt, freeWs]);
+
+    // Seed 8 overdue solo packets in Solo A with ascending due timestamps (FIFO order)
+    const pktIds = [];
+    for (let i = 1; i <= 8; i++) {
+      const cliId = newId('cli');
+      const pktId = newId('pkt');
+      pktIds.push(pktId);
+      const dueTs = `2020-01-0${i}T10:00:00.000Z`;
+      const tok = `1000000000000000000000000000000${i}`;
+      await db.run(`INSERT INTO clients (id, workspace_id, name, email, created_at) VALUES (?, ?, ?, ?, ?)`, [cliId, soloWs, `Client ${i}`, `c${i}@example.com`, nowIso]);
+      await db.run(
+        `INSERT INTO packets (id, workspace_id, client_id, title, portal_token, status, due_date, next_reminder_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'sent', '2099-01-01', ?, ?, ?)`,
+        [pktId, soloWs, cliId, `Packet ${i}`, tok, dueTs, nowIso, nowIso]
+      );
+      await db.run(`INSERT INTO packet_items (id, packet_id, workspace_id, title, item_type, status, sort_order) VALUES (?, ?, ?, 'Doc', 'file', 'pending', 0)`, [newId('itm'), pktId, soloWs]);
+    }
+
+    // Seed 1 overdue packet in Solo B (verify workspaceId isolation)
+    const bCli = newId('cli');
+    const bPkt = newId('pkt');
+    await db.run(`INSERT INTO clients (id, workspace_id, name, email, created_at) VALUES (?, ?, 'Other Ws', 'other@example.com', ?)`, [bCli, otherWs, nowIso]);
+    await db.run(
+      `INSERT INTO packets (id, workspace_id, client_id, title, portal_token, status, due_date, next_reminder_at, created_at, updated_at) VALUES (?, ?, ?, 'Other Packet', '20000000000000000000000000000001', 'sent', '2099-01-01', '2020-01-01T01:00:00.000Z', ?, ?)`,
+      [bPkt, otherWs, bCli, nowIso, nowIso]
+    );
+    await db.run(`INSERT INTO packet_items (id, packet_id, workspace_id, title, item_type, status, sort_order) VALUES (?, ?, ?, 'Doc', 'file', 'pending', 0)`, [newId('itm'), bPkt, otherWs]);
+
+    // Run #1 scoped to Solo A with oversized batchLimit (must clamp to 5, FIFO c1..c5)
+    const run1 = await processDueReminders(db, cfg, { workspaceId: soloWs, batchLimit: 99 });
+    assert.equal(run1.length, 5);
+    assert.deepEqual(sentOrder, ['c1@example.com', 'c2@example.com', 'c3@example.com', 'c4@example.com', 'c5@example.com']);
+
+    // Packets 6..8 must keep their original due timestamps (still eligible for next run)
+    const pkt6 = await db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [pktIds[5]]);
+    assert.equal(pkt6.next_reminder_at, '2020-01-06T10:00:00.000Z');
+    // Solo B packet must be untouched by Solo A scoped run
+    const bRow = await db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [bPkt]);
+    assert.equal(bRow.next_reminder_at, '2020-01-01T01:00:00.000Z');
+
+    // Run #2 (global) clears Free C without sending and dispatches remaining 4 due solo packets (Solo B + c6..c8)
+    const run2 = await processDueReminders(db, cfg);
+    assert.equal(run2.length, 4);
+    assert.deepEqual(sentOrder.slice(5), ['other@example.com', 'c6@example.com', 'c7@example.com', 'c8@example.com']);
+    const freeRow = await db.get(`SELECT next_reminder_at FROM packets WHERE id = ?`, [freePkt]);
+    assert.equal(freeRow.next_reminder_at, null, 'Free plan packet must clear next_reminder_at without emailing');
+
+    // Run #3 dispatches nothing
+    const run3 = await processDueReminders(db, cfg);
+    assert.equal(run3.length, 0);
+
+    // Audit log count matches exact 9 dispatched emails
+    const logCnt = await db.get(`SELECT COUNT(*) as c FROM reminder_logs WHERE triggered_by = 'scheduler'`);
+    assert.equal(Number(logCnt.c), 9);
+  } finally {
+    db.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
