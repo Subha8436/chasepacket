@@ -1,38 +1,27 @@
 # Owner Actions Queue — ChasePacket
 
-**Policy:** Only actions that genuinely require the owner's personal account, verification, authorization, or physical device appear here. **Do one item at a time — start with #1.**
+**Policy:** Only actions requiring the owner's personal account, DNS ownership, authorization, or physical device appear here. **Do one item at a time — zero purchases, zero API keys in chat.**
 
 ---
 
-## Action #1 (Highest Priority — 2 Minutes): Physical Android Smoke Check
-- **Why you are needed:** No physical phone browser or headless Chromium exists in the terminal environment.
-- **Exact steps:**
-  1. Open `https://chasepacket.onrender.com/app` on your Android Chrome browser.
-  2. Confirm there is no sideways scrolling, tap **Create Free Workspace** with blank fields to verify inline red messages appear, and check the **Manual Sharing Mode** banner after signing in.
-  3. Create a packet, tap **Copy Portal Link** and **Share on WhatsApp**, open the `/p/<token>` link in an incognito tab, and upload one small PDF/image to confirm the live `%` progress bar works.
+## Next Physical Action (Brevo Setup — 2 Minutes, ₹0, Safe / Read-Only on GoDaddy)
+**Add `notify.kiranabook.online` inside Brevo so Brevo generates its exact DNS records.** *(Do NOT modify GoDaddy or Zoho Mail yet, and do NOT use `gajrakkha.vercel.app`.)*
+
+1. Log in to **Brevo** (`https://app.brevo.com/`).
+2. Open **Settings** (bottom-left or profile menu) → **Senders, Domains & IPs** → **Domains**.
+3. Tap **Add a domain** (leave `gajrakkha.vercel.app` completely untouched).
+4. Enter **`notify.kiranabook.online`** and proceed to the DNS records screen.
+5. **Reply here with the exact record Types, Hosts/Names, and Values Brevo shows** *(these are public DNS records — NOT secrets; never paste API keys, passwords, or OTPs).*
+6. I will verify every record against your live Zoho MX/SPF/DKIM/DMARC records before telling you which exact entries to add in GoDaddy.
 
 ---
 
-## Action #2 (Optional Before Beta Sends — 5 Minutes, ₹0): Enable Real Transactional Email via Brevo
-- **Why you are needed:** Account registration/OTP and obtaining an API key cannot be done autonomously.
-- **Why Brevo (instead of Resend):** Brevo's free tier (**300 emails/day, ₹0, no credit card**) allows verifying a **single existing email address** as the sender — no custom domain purchase required.
-- **Exact steps:**
-  1. Sign up free at `https://www.brevo.com/` and verify your single sender email (`Senders & IP → Senders`).
-  2. Create an API key (`SMTP & API → API Keys`).
-  3. In Render Dashboard (`chasepacket` → **Environment**), add:
-     - `BREVO_API_KEY` = *(your copied key — do not paste it in chat)*
-     - `FROM_EMAIL` = *(your verified sender email)*
-  4. Click **Save Changes** (Render redeploys automatically). Once live, `/health` will switch from `outbox_audit_mode` to `brevo`.
+## Queued Later (Do NOT Do Yet)
+- **Step B (After I verify Brevo's generated DNS records):** Add **only** the subdomain records for `notify.kiranabook.online` in GoDaddy (root `kiranabook.online` Zoho MX/SPF/DKIM/DMARC remain 100% untouched), click **Authenticate** in Brevo, wait for green DKIM/DMARC checkmarks, then add `BREVO_API_KEY`, `FROM_EMAIL=chasepacket@notify.kiranabook.online`, and `SUPPORT_EMAIL=<monitored inbox>` in Render. *(Automated emails stay OFF in `outbox_audit_mode` until a controlled test delivery passes SPF/DKIM/DMARC in a real inbox.)*
+- **Physical Android Smoke Check** *(can be done anytime — Step 1: open `https://chasepacket.onrender.com/app` on Chrome portrait, check sideways scroll, input auto-zoom, and blank-form inline errors).*
+- **Outreach Send Authorization:** Review the 5 personalized drafts in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md) before sending any external messages.
 
----
-
-## Action #3 (When Ready for Beta Users): Authorize Sending Outreach Messages
-- **Why you are needed:** Sending external emails or social posts on your behalf requires explicit authorization.
-- **Exact steps:** Review the 5 personalized drafts (all placeholders removed, all claims verified) in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md). Either reply confirming which ones you've sent or send them from your own email/LinkedIn account.
-
----
-
-## Deferred Until First Paying Demand (Not Needed Now)
-- **Payment Merchant KYC (Razorpay / Dodo Payments):** Wait until 1+ beta firm confirms willingness to pay.
-- **Qualified Legal / CA Review:** Before accepting live commercial subscriptions, review `public/privacy.html` (DPDP Act 2023) and `public/terms.html` (GST LUT / RBI e-mandate), and configure `SUPPORT_EMAIL`.
-- **Custom Domain:** Optional post-beta upgrade.
+## Deferred Until First Paying Revenue (Not Needed Now)
+- **Dedicated `chasepacket.*` Domain** (recommended after first 1–2 paying customers to remove KiranaBook brand crossover).
+- **Payment Merchant KYC (Razorpay / Dodo Payments)** & **Human Legal / CA Review** (DPDP Act 2023, GST LUT, RBI e-mandate).
+- **Brevo Paid Plan / Dedicated IP** (NOT needed — Brevo Free Shared IP is sufficient for beta & early growth).

@@ -54,3 +54,23 @@ Every material product, architecture, pricing, and growth decision is recorded h
 - **Problem Found:** Live security/privacy audit revealed `GET /api/analytics/summary` returned `publicFunnel`, `referralSources` (which include prospect tags like `beta_sidhi`), and global `liveSucceededTransactions` to **every** logged-in workspace.
 - **Decision:** Gate platform-wide metrics behind `ADMIN_EMAIL` (`includePlatformMetrics = true` only when authenticated user email matches `ADMIN_EMAIL`). All other workspaces receive `{}` / `0` for platform metrics while keeping their own workspace packet/event stats intact.
 - **Why:** Prevents leaking prospect identities or business revenue figures to beta customers before onboarding them.
+
+## D-009: Brevo Free + `notify.kiranabook.online` Subdomain (Supersedes Gmail Single-Sender Guidance in D-004)
+- **Status:** Decided — Pending Owner DNS Verification & Delivery Test (`outbox_audit_mode` remains active until verified)
+- **Verified Current Baseline (Read-Only Public DNS Lookup, 2026-12-20):**
+  - `kiranabook.online` MX → `mx.zoho.in` (10), `mx2.zoho.in` (20), `mx3.zoho.in` (50) — Zoho Mail active.
+  - `kiranabook.online` TXT → `zoho-verification=zb52575139.zmverify.zoho.in`, `google-site-verification=...`, `v=spf1 include:zoho.in ~all`.
+  - `zmail._domainkey.kiranabook.online` → active Zoho RSA DKIM key.
+  - `_dmarc.kiranabook.online` → `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc_rua@onsecureserver.net;`.
+  - `notify.kiranabook.online` → `ENOTFOUND` (unused, zero conflict with website or Zoho Mail).
+- **Options Rejected:**
+  1. *Gmail sender addresses in Brevo:* Fail DMARC/DKIM alignment on free domains; trigger Brevo DKIM/DMARC warnings and Gmail/Yahoo spam filtering or rejection.
+  2. *`gajrakkha.vercel.app`:* Belongs to another project; unauthenticated; strictly prohibited.
+  3. *Brevo Paid Plan / Dedicated IP:* Unnecessary and violates ₹0 mandate. Dedicated IPs require ~100k+/mo consistent volume and weeks of warm-up; Brevo's pre-warmed **Shared IP** is superior for low-volume beta SaaS.
+  4. *Purely manual sharing forever:* Avoids KiranaBook brand crossover, **but** prevents testing real transactional email delivery, revision alerts, and automated reminders (the core Solo `$29/mo` differentiator).
+- **Decision:** Authenticate dedicated subdomain **`notify.kiranabook.online`** on **Brevo Free Plan (300 emails/day, retry queue up to 1,000, HTTP API, shared pre-warmed IP, ₹0)** using `From: ChasePacket <chasepacket@notify.kiranabook.online>` and `Reply-To` pointing to a monitored mailbox (`SUPPORT_EMAIL`).
+  - Keep **`outbox_audit_mode` active in Render** and **keep manual WhatsApp/email sharing as primary beta outreach** until: (a) Brevo shows green DKIM & DMARC verification on `notify.kiranabook.online`, (b) `BREVO_API_KEY` + `FROM_EMAIL` + `SUPPORT_EMAIL` are configured securely in Render, and (c) a controlled test email passes `SPF/DKIM/DMARC = PASS` in a real inbox (not Spam).
+  - Strictly **transactional notifications only** (zero cold outreach, zero bulk marketing) to protect `kiranabook.online` organizational reputation.
+  - Purchase a dedicated ChasePacket domain after first revenue (1–2 paying customers) to remove KiranaBook brand crossover completely.
+- **Technical Caveat:** Brevo Free appends a small `"Sent with Brevo"` footer; acceptable for zero-budget beta.
+- **Code Prep (`1.1.6`):** Added optional sanitized `replyTo` support (`resolveReplyToAddress`) in [mailer.js](./src/services/mailer.js) so client replies to `chasepacket@notify.kiranabook.online` route to a monitored `SUPPORT_EMAIL` instead of bouncing.

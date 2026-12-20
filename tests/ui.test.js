@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createAppServer } from '../src/server.js';
+import { resolveReplyToAddress } from '../src/services/mailer.js';
 
 const PUBLIC_DIR = path.resolve(import.meta.dirname, '../public');
 const HTML_FILES = fs.readdirSync(PUBLIC_DIR).filter((f) => f.endsWith('.html'));
@@ -192,4 +193,10 @@ test('Growth/SEO: OG + canonical meta tags present, India GST template seeded, a
     app.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('Mailer: resolveReplyToAddress skips .local defaults and strips header characters', () => {
+  assert.equal(resolveReplyToAddress({ supportEmail: 'support@chasepacket.local' }), '');
+  assert.equal(resolveReplyToAddress({ supportEmail: 'info@kiranabook.online' }), 'info@kiranabook.online');
+  assert.equal(resolveReplyToAddress({ supportEmail: 'info@kiranabook.online' }, 'Help <help@example.com>\r\nBcc:evil@x.com'), 'help@example.com');
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.6] - 2026-12-20
+### Email Authentication Decision (`D-009`) & Reply-To Support
+- Verified read-only public DNS baseline of `kiranabook.online` (Zoho Mail MX/SPF/DKIM + `p=quarantine; adkim=r; aspf=r;` DMARC; `notify.kiranabook.online` unused).
+- Selected **Brevo Free Plan (Shared IP) + `notify.kiranabook.online` subdomain** for strictly transactional beta emails while keeping `outbox_audit_mode` active until DNS authentication and real inbox delivery tests pass (rejected `@gmail.com`, `gajrakkha.vercel.app`, and Dedicated IP).
+- Added optional sanitized `replyTo` handling (`resolveReplyToAddress`) in [mailer.js](./src/services/mailer.js) so replies to subdomain notifications route cleanly to `SUPPORT_EMAIL`.
+- Updated [PROJECT_DECISIONS.md](./PROJECT_DECISIONS.md) (**D-009**), [PROJECT_STATUS.md](./PROJECT_STATUS.md), [OWNER_ACTIONS.md](./OWNER_ACTIONS.md), and [SECURITY_AUDIT.md](./SECURITY_AUDIT.md).
+
 ## [1.1.5] - 2026-12-19
 ### Security/Privacy Fix & Docs Alignment
 - **Fixed cross-tenant analytics leak:** Gated platform-wide `publicFunnel`, `referralSources`, and global live MRR/tx counts behind `ADMIN_EMAIL` in [config.js](./src/config.js), [analytics.js](./src/services/analytics.js), and [api.js](./src/routes/api.js); updated [app.js](./public/app.js) and verified both tenant isolation and admin access in [ui.test.js](./tests/ui.test.js).

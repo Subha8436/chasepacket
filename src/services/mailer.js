@@ -66,7 +66,7 @@ async function sendSmtpCommand(socket, cmd, expectedCodes) {
 /**
  * Zero-dependency SMTP client supporting TLS (465) and STARTTLS (587) with AUTH PLAIN.
  */
-async function sendViaSmtp({ host, port, user, pass, secure, from, to, subject, text }) {
+async function sendViaSmtp({ host, port, user, pass, secure, from, to, replyTo = '', subject, text }) {
   let socket = secure
     ? tls.connect({ host, port, servername: host, timeout: 15000 })
     : net.connect({ host, port, timeout: 15000 });
@@ -123,9 +123,11 @@ async function sendViaSmtp({ host, port, user, pass, secure, from, to, subject, 
       .replace(/\r\n|\r|\n/g, '\r\n')
       .replace(/^\./gm, '..');
 
+    const safeReplyTo = sanitizeSmtpAddress(replyTo);
     const rawMime = [
       `From: <${fromAddr}>`,
       `To: <${toAddr}>`,
+      ...(safeReplyTo ? [`Reply-To: <${safeReplyTo}>`] : []),
       `Subject: ${safeSubject}`,
       `Date: ${new Date().toUTCString()}`,
       `MIME-Version: 1.0`,
@@ -150,18 +152,27 @@ export function getActiveEmailProvider(config) {
   return 'outbox_audit_mode';
 }
 
-export async function sendTransactionalEmail({ config, to, subject, text }) {
+export function resolveReplyToAddress(config, explicitReplyTo = '') {
+  const candidate = sanitizeSmtpAddress(explicitReplyTo || config?.supportEmail || '');
+  if (!candidate || !candidate.includes('@') || candidate.toLowerCase().endsWith('.local')) return '';
+  return candidate;
+}
+
+export async function sendTransactionalEmail({ config, to, subject, text, replyTo = '' }) {
   const provider = getActiveEmailProvider(config);
+  const safeReplyTo = resolveReplyToAddress(config, replyTo);
 
   if (provider === 'resend') {
     try {
+      const payload = { from: config.fromEmail, to: [to], subject, text };
+      if (safeReplyTo) payload.reply_to = safeReplyTo;
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${config.resendApiKey}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ from: config.fromEmail, to: [to], subject, text }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15000)
       });
       const body = await resp.text().catch(() => '');
@@ -173,18 +184,20 @@ export async function sendTransactionalEmail({ config, to, subject, text }) {
 
   if (provider === 'brevo') {
     try {
+      const payload = {
+        sender: { email: config.fromEmail, name: 'ChasePacket' },
+        to: [{ email: to }],
+        subject,
+        textContent: text
+      };
+      if (safeReplyTo) payload.replyTo = { email: safeReplyTo, name: 'ChasePacket Support' };
       const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
           'api-key': config.brevoApiKey,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          sender: { email: config.fromEmail, name: 'ChasePacket' },
-          to: [{ email: to }],
-          subject,
-          textContent: text
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(15000)
       });
       const body = await resp.text().catch(() => '');
@@ -204,6 +217,7 @@ export async function sendTransactionalEmail({ config, to, subject, text }) {
         secure: config.smtpSecure,
         from: config.fromEmail,
         to,
+        replyTo: safeReplyTo,
         subject,
         text
       });
