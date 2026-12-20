@@ -212,7 +212,7 @@ function renderHeaderAndOnboarding() {
   const banner = document.getElementById('onboarding-banner');
   if (state.packets.length === 0) {
     banner.classList.remove('hidden');
-    document.getElementById('onboarding-steps-text').textContent = '1. Create your first packet from a template  2. Copy its password-free magic link  3. Watch client items arrive for 1-click review.';
+    document.getElementById('onboarding-steps-text').textContent = '1. Tap Create First Packet (India GST, US Bookkeeping, or Custom)  2. Share via Email or WhatsApp  3. Approve or Request Revision in one tap.';
   } else {
     banner.classList.add('hidden');
   }
@@ -224,7 +224,7 @@ function renderHeaderAndOnboarding() {
   if (sendNowLabel) {
     sendNowLabel.textContent = isManualEmail
       ? 'Log initial invite message in Reminder Outbox (manual sharing — automated email is currently off)'
-      : 'Send initial invite email immediately';
+      : 'Send initial invite email immediately (you can also copy or share via WhatsApp)';
   }
   const adminTestCard = document.getElementById('admin-email-test-card');
   if (adminTestCard) adminTestCard.classList.toggle('hidden', !state.system?.isPlatformAdmin);
@@ -549,7 +549,7 @@ document.getElementById('cp-template').addEventListener('change', (e) => {
 document.getElementById('btn-add-item').addEventListener('click', () => addChecklistRow());
 document.getElementById('btn-new-packet-top').addEventListener('click', (e) => openCreateModal('', e.currentTarget));
 document.getElementById('btn-new-packet-main').addEventListener('click', (e) => openCreateModal('', e.currentTarget));
-document.getElementById('btn-onboarding-create').addEventListener('click', (e) => openCreateModal('tpl_bookkeeping_monthly', e.currentTarget));
+document.getElementById('btn-onboarding-create').addEventListener('click', (e) => openCreateModal('tpl_india_gst_monthly', e.currentTarget));
 document.getElementById('close-create-modal').addEventListener('click', () => UI.closeModal(document.getElementById('create-modal')));
 
 document.getElementById('create-packet-form').addEventListener('submit', async (e) => {

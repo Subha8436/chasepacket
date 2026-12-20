@@ -2,7 +2,7 @@
 
 Welcome to the **ChasePacket Beta**!  
 **Live App:** `https://chasepacket.onrender.com/app`  
-**Important Beta Note:** Automated outbound email reminders are currently turned **off** while domain authentication completes. Sharing works cleanly via **Copy Portal Link**, **Copy Share Message**, **Share on WhatsApp**, or **Open in Email** right inside your dashboard.
+**Live Email & Sharing:** Transactional packet invite emails, revision notices, and manual nudges are **live** (Free Starter includes up to **3 active packets at a time**, no credit card required). You can also share directly via **Copy Portal Link**, **Copy Share Message**, **Share on WhatsApp**, or **Open in Email** right inside your dashboard.
 
 ---
 
@@ -37,4 +37,4 @@ Welcome to the **ChasePacket Beta**!
 Reply directly to the person who invited you with:
 1. One thing that felt fast/useful.
 2. One thing that felt confusing or broke on your phone.
-3. Whether you'd use this regularly once automated email reminders are turned on.
+3. Whether the India GST template and email/WhatsApp workflow would save your team time each filing month.

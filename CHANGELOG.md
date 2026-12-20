@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3] - 2026-12-20
+### First Customer Acquisition Sprint (₹0 Budget — Conversion & Prospecting)
+- Focused acquisition on **small, independent Indian CA, GST & bookkeeping firms**; expanded verified prospect list to **25 real firms** with source URLs and **15 ready-to-send personalized drafts** (plus templates, LinkedIn/WhatsApp messages, follow-up, 40s demo script, and objection guide) in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+- Built 7-day measurable acquisition tracker in [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md) (targets vs. verified actuals).
+- Fixed 5 low-risk conversion blockers: defaulted `#btn-onboarding-create` to `tpl_india_gst_monthly` ([app.js](./public/app.js)), updated landing preview cards to GST invoices / PAN / W-9 ([landing.html](./public/landing.html)), clarified live email + WhatsApp support on [seo-bookkeepers.html](./public/seo-bookkeepers.html), clarified invite/WhatsApp checkbox label, and removed stale "email unavailable" copy in [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md) & [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+- Updated [PROJECT_STATUS.md](./PROJECT_STATUS.md) and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md). **No emails sent, billing remains disabled, `EMAIL_ENABLED=true` unchanged.**
+
 ## [1.2.2] - 2026-12-20
 ### Permanent Portal Token Rotation & Incident Containment
 - Added authenticated, CSRF-protected, tenant-scoped, rate-limited (`5/15m` per packet & workspace) `POST /api/packets/:id/rotate-token` ([api.js](./src/routes/api.js)) using `crypto.randomBytes(24)` (`randomHex(24)`, 48 lowercase hex chars) with atomic conditional `UPDATE`.

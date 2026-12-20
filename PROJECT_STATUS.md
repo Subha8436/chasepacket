@@ -20,12 +20,14 @@
 - **Billing Mode:** `disabled` (zero live charges).
 - **QA Packet Containment:** Owner archived the exposed **Email Delivery Test** packet (`ChasePacket QA`); old token returns `404` and remains untouched. No production tokens were rotated during deployment.
 
-## 3. In Progress / Next Focus
-- Customer acquisition: ready for physical Android spot-check and owner send authorization for the 5 researched Indian beta businesses in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+## 3. First Customer Acquisition Sprint (`2026-12-20`)
+- **Chosen Segment:** Small, independent Indian CA, GST & bookkeeping firms.
+- **25 Verified Prospects + 15 Personalized Drafts:** Complete in [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md) and tracked in [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md).
+- **5 Conversion Blockers Fixed (`v1.2.3`):** Updated onboarding default to `tpl_india_gst_monthly`, refreshed landing preview (`GST Sales & Purchase Invoices` / `PAN / Tax Certificate`), aligned `/for/bookkeepers` value prop with live email + WhatsApp, updated `cp-send-now` label, and cleared stale "email unavailable" copy in [BETA_ONBOARDING_GUIDE.md](./BETA_ONBOARDING_GUIDE.md) & [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md).
+- **Actual Verified Results:** `25` researched, `15` drafts ready, **`0` sent**, **`0` replies**, **`0` real signups**, **`0` real pilots**, **`0 / $0` paying**.
 
 ## 4. Blocked by Owner Action (See [OWNER_ACTIONS.md](./OWNER_ACTIONS.md))
-1. **Physical Android smoke check** on `https://chasepacket.onrender.com/app`.
-2. **Outreach send authorization** for the 5 researched Indian beta businesses (0 messages sent).
+1. **Approve & send the Top 5 personalized cold emails** (Wave 1: Sidhi, N D Savla, Taxomic, TaxKitab, Deo & Associates) from your monitored email.
 
 ## 5. Live Actual Metrics (Zero Fabricated Numbers)
 - **Qualified Prospects Researched:** `5` (+ 1 reserve)
