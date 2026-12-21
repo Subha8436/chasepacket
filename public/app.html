@@ -106,7 +106,7 @@
         <button type="button" class="tab-btn active" data-tab="packets" role="tab" aria-selected="true" aria-controls="panel-packets">Packets</button>
         <button type="button" class="tab-btn" data-tab="templates" role="tab" aria-selected="false" aria-controls="panel-templates">Templates</button>
         <button type="button" class="tab-btn" data-tab="clients" role="tab" aria-selected="false" aria-controls="panel-clients">Clients</button>
-        <button type="button" class="tab-btn" data-tab="reminders" role="tab" aria-selected="false" aria-controls="panel-reminders">Reminder Outbox</button>
+        <button type="button" class="tab-btn" data-tab="reminders" role="tab" aria-selected="false" aria-controls="panel-reminders">Email &amp; Nudge Log</button>
         <button type="button" class="tab-btn" data-tab="analytics" role="tab" aria-selected="false" aria-controls="panel-analytics">Analytics</button>
         <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false" aria-controls="panel-settings">Settings &amp; Plan</button>
       </div>
@@ -169,10 +169,10 @@
       <div id="panel-reminders" class="hidden">
         <div class="flex-between" style="margin-bottom: 14px;">
           <div>
-            <h2 style="margin: 0; font-size: 1.25rem;">Reminder Outbox &amp; Audit Log</h2>
-            <p class="small muted" style="margin: 4px 0 0;">Every manual nudge and scheduled reminder is logged transparently below.</p>
+            <h2 style="margin: 0; font-size: 1.25rem;">Email &amp; Nudge Audit Log</h2>
+            <p class="small muted" style="margin: 4px 0 0;">Every invite email, revision notice, and manual nudge is logged below. <strong>Scheduled auto-reminders are unavailable on Free Starter beta.</strong></p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-run-reminders">Run Due Reminders Now</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-run-reminders">Check Due Auto-Reminders (Paid Plans Only)</button>
         </div>
         <div id="reminders-list" class="card table-wrap"></div>
       </div>
@@ -268,8 +268,8 @@
         </div>
         <div class="grid-3">
           <div class="field"><label for="cp-pin">6-Digit PIN (Planned Paid Tier — Unavailable on Free)</label><input id="cp-pin" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="Unavailable on Free" /></div>
-          <div class="field"><label for="cp-pay-url">External Payment Link (Optional; deposit tracking planned)</label><input id="cp-pay-url" type="url" placeholder="https://..." /></div>
-          <div class="field"><label for="cp-pay-amount">Amount ($) (Planned Studio+ tracking)</label><input id="cp-pay-amount" type="number" min="0" step="0.01" placeholder="Optional" /></div>
+          <div class="field"><label for="cp-pay-url">External Payment Link (Optional — manual only; not processed/verified by ChasePacket)</label><input id="cp-pay-url" type="url" placeholder="https://..." /></div>
+          <div class="field"><label for="cp-pay-amount">Reference Amount ($) (Unverified client-reported label)</label><input id="cp-pay-amount" type="number" min="0" step="0.01" placeholder="Optional" /></div>
         </div>
         <div class="field">
           <label for="cp-scope">Scope / Instructions Summary (optional)</label>

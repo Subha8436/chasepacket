@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.6] - 2026-12-21
+### Final Factual Correction (Copy & Documentation Only — No New Features)
+- **Reminder wording:** Removed homepage claim of active scheduled reminders ([landing.html](./public/landing.html)); distinguished live invite/revision/manual-nudge emails from unavailable Free Beta scheduled auto-reminders; renamed Reminder Outbox to **Email & Nudge Audit Log** and disabled `#btn-run-reminders` on Free plans ([app.html](./public/app.html), [app.js](./public/app.js)).
+- **Payment-link wording:** Accurately described existing `payment_url` / `payment_reference` support as **manual external payment-link & unverified client-submitted reference capture** (ChasePacket does not process or verify payments; distinct from disabled ChasePacket subscription billing) across [landing.html](./public/landing.html), [seo-agencies.html](./public/seo-agencies.html), [seo-bookkeepers.html](./public/seo-bookkeepers.html), [app.html](./public/app.html), [app.js](./public/app.js), [portal.html](./public/portal.html), [portal.js](./public/portal.js), and [terms.html](./public/terms.html).
+- **Prospect buckets (`1 + 2 + 17 + 1 + 4 = 25`):** Marked `ABMCO` published headcount inconsistent (`12` vs `12+`, unconfirmed 1–15), retained `Jigar Shah & Associates` (2 named partners, 500+ clients, total `UNKNOWN`), moved `Pujara & Co.` to **High Client-Volume / Headcount `UNKNOWN`**, and relabeled Wave 1 as **5 discovery candidates** (`0` confirmed 1–15 firms) across [OUTREACH_CAMPAIGN.md](./OUTREACH_CAMPAIGN.md), [GROWTH_EXPERIMENTS.md](./GROWTH_EXPERIMENTS.md), [PROJECT_STATUS.md](./PROJECT_STATUS.md), and [OWNER_ACTIONS.md](./OWNER_ACTIONS.md).
+
 ## [1.2.5] - 2026-12-20
 ### Final Acquisition Accuracy Pass
 - Reclassified **Prakash N & Associates** (30+ executives / 25 in 2025) to mid-sized reserve; removed incorrect `~15` headcount.

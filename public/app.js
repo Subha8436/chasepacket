@@ -209,6 +209,13 @@ function renderHeaderAndOnboarding() {
   document.getElementById('set-ws-color').value = state.workspace.brand_color || '#0D9488';
   document.getElementById('plan-summary').textContent = `Current Plan: ${state.usage.planLimits.name} ($${state.usage.planLimits.monthlyPriceUsd}/mo). Active packets: ${state.usage.activePackets}${maxP ? ` of ${maxP}` : ' (unlimited)'}. Max file: ${Math.round((state.usage.planLimits.maxFileBytes || 5242880) / (1024 * 1024))} MB. PIN lock: ${state.usage.planLimits.allowPinLock ? 'Yes' : 'No (Free)'}. Auto-reminders: ${state.usage.planLimits.allowAutoReminders ? 'Yes' : 'No (Free)'}.`;
 
+  const runRemBtn = document.getElementById('btn-run-reminders');
+  if (runRemBtn) {
+    const canAutoRemind = Boolean(state.usage.planLimits.allowAutoReminders);
+    runRemBtn.disabled = !canAutoRemind;
+    runRemBtn.textContent = canAutoRemind ? 'Run Due Auto-Reminders' : 'Auto-Reminders Unavailable on Free';
+  }
+
   const billingDisabled = !state.system || state.system.billingMode === 'disabled';
   const billingNote = document.getElementById('billing-disabled-note');
   if (billingNote) billingNote.classList.toggle('hidden', !billingDisabled);
@@ -404,7 +411,7 @@ async function loadAnalytics() {
       <div class="card"><div class="small muted">Total Packets</div><div style="font-size:1.75rem;font-weight:800;">${p.total}</div></div>
       <div class="card"><div class="small muted">Completion Rate</div><div style="font-size:1.75rem;font-weight:800;">${p.completionRatePct}%</div></div>
       <div class="card"><div class="small muted">Reminders Logged</div><div style="font-size:1.75rem;font-weight:800;">${analytics.remindersSentOrLogged}</div></div>
-      <div class="card"><div class="small muted">Tracked Paid Deposits</div><div style="font-size:1.75rem;font-weight:800;">$${(p.trackedPaidCents / 100).toFixed(0)}</div></div>
+      <div class="card"><div class="small muted">Client-Reported Payment Refs (Unverified)</div><div style="font-size:1.75rem;font-weight:800;">$${(p.trackedPaidCents / 100).toFixed(0)}</div></div>
     `;
 
     const expEl = document.getElementById('expiring-list');
@@ -624,7 +631,7 @@ async function openPacketDetail(packetId, triggerEl = null) {
     document.getElementById('dm-title').textContent = packet.title;
 
     const paymentLine = packet.payment_status !== 'none'
-      ? `<div>Payment: <strong>${esc(packet.payment_status)}</strong>${packet.payment_amount_cents ? ` ($${(packet.payment_amount_cents / 100).toFixed(2)})` : ''}${packet.payment_reference ? ` &bull; Ref: ${esc(packet.payment_reference)}` : ''}</div>`
+      ? `<div>External Payment Ref (unverified): <strong>${esc(packet.payment_status)}</strong>${packet.payment_amount_cents ? ` ($${(packet.payment_amount_cents / 100).toFixed(2)})` : ''}${packet.payment_reference ? ` &bull; Ref: ${esc(packet.payment_reference)}` : ''}</div>`
       : '';
 
     const shareMsg = buildShareText(packet, portalUrl);

@@ -213,7 +213,7 @@ async function loadPortal({ silent = false } = {}) {
 
     const payActions = document.getElementById('payment-actions');
     if (pkt.payment_status === 'paid') {
-      payActions.innerHTML = `<div class="alert alert-success" style="margin-bottom:0;" role="status">✓ Payment reference recorded: <strong>${esc(pkt.payment_reference)}</strong></div>`;
+      payActions.innerHTML = `<div class="alert alert-success" style="margin-bottom:0;" role="status">✓ Self-reported payment reference recorded (unverified): <strong>${esc(pkt.payment_reference)}</strong></div>`;
     } else {
       payActions.innerHTML = `
         <div class="flex-gap" style="margin-bottom: 10px;">
@@ -224,7 +224,7 @@ async function loadPortal({ silent = false } = {}) {
             <label for="payment-ref-input">Receipt / Transaction Reference</label>
             <input type="text" id="payment-ref-input" placeholder="Paste receipt / transaction ID after paying" required />
           </div>
-          <button type="submit" class="btn btn-secondary btn-sm">Confirm Paid</button>
+          <button type="submit" class="btn btn-secondary btn-sm">Submit Payment Reference</button>
         </form>
       `;
       document.getElementById('payment-ref-form').addEventListener('submit', async (e) => {

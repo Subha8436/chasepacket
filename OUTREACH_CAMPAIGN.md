@@ -1,32 +1,37 @@
-# ChasePacket — Acquisition Pipeline & First-Wave Drafts (v1.2.5)
+# ChasePacket — Acquisition Pipeline & Discovery Drafts (v1.2.6)
 
-**Last Updated:** 2026-12-20  
+**Last Updated:** 2026-12-21  
 **Live Product:** `https://chasepacket.onrender.com/`  
 **Status:** **NOT SENT — `0` external messages sent.**  
-**Current Complete, Personalized Draft Count:** **`5`** *(Wave 1 only — drafts #1–#5 below. Historical drafts in Git and tracking rows are NOT counted.)*
+**Current Complete, Personalized Draft Count:** **`5`** *(Discovery Candidates #1–#5 below — NOT five confirmed small firms.)*
 
 ---
 
 ## 1. Beta Offer & Product Guardrails (Strictly Accurate to Live Build)
-- **Active Plan:** Free Starter (`₹0`, no credit card; **paid checkout disabled during beta** — `billingMode: "disabled"`).
-- **Exact Free Starter Limits:** Up to **3 active packets** at a time, **5 MB maximum file size**, **no 6-digit PIN lock**, **no scheduled auto-reminders**, **no deposit link tracking** *(all planned paid-tier features — unavailable during beta)*.
-- **Working Email & Sharing on Free Starter:** Live transactional **initial invite emails**, **revision-request notices**, and **manual nudges** via Brevo (`SPF/DKIM/DMARC: PASS` verified in Zoho Inbox; `10m` nudge cooldown, `2m` revision dedupe), plus **Copy Portal Link**, **Copy Share Message**, **Share on WhatsApp**, and **Open in Email**.
+- **Active Plan:** Free Starter (`₹0`, no credit card; **ChasePacket subscription billing is disabled during beta** — `billingMode: "disabled"`).
+- **Exact Free Starter Limits:** Up to **3 active packets** at a time, **5 MB maximum file size**, **no 6-digit PIN lock**, **no scheduled auto-reminders**, **no automated payment verification** *(all planned paid-tier features — unavailable during beta)*.
+- **Available Now on Free Starter:** Live transactional **initial invite emails**, **revision-request notices**, and **manual nudges** via Brevo (`SPF/DKIM/DMARC: PASS` verified in Zoho Inbox; `10m` nudge cooldown, `2m` revision dedupe), **Copy Portal Link**, **Copy Share Message**, **Share on WhatsApp**, **Open in Email**, and optional **manual external payment links + client-submitted receipt references** *(unverified — ChasePacket does not process or independently verify payments)*.
 - **Primary Template:** **`India GST & Monthly Bookkeeping Kit`** (`tpl_india_gst_monthly`).
 - **Beta Data & Bearer-Link Notice:** **Use synthetic/test data only** during beta until qualified Indian legal/DPDP review is completed. Portal URLs (`/p/<token>`) are bearer credentials — do not post publicly; **Rotate Portal Link** revokes an exposed link immediately.
 
 ---
 
-## 2. First-Wave 5 Candidates (Reclassified Honestly — Zero Assumed Team Sizes)
+## 2. First-Wave 5 Discovery Candidates (Zero Confirmed 1–15 Firms)
 
 | Rank | Business Name | Contact Page URL | Public Email / Phone | Published Team-Size Evidence | Strict 1–15 Confirmed? |
 |---|---|---|---|---|---|
-| **1** | **ABMCO (A B Musani & Co.)** | `https://www.abmco.in/#contact` | `info@abmco.in` / `+91 97033 11757` | **`12` published professionals** (2 founding CAs: Ankita & Jainik Soni; `FRN 016835S`) | **YES — Confirmed** |
-| **2** | **S U M K & Co.** | `https://www.sumkandco.com/#contact` | `kiranmayi@sumkandco.com` (`reachout@sumkandco.com`) / `+91 87222 11844` | **3 named founding partners**; total staff **`UNKNOWN`** | **NO (total `UNKNOWN`)** |
-| **3** | **Jigar Shah & Associates** *(replaces Prakash N & Associates)* | `https://jigarshahca.in/contact` | `jigarshahca@gmail.com` | **2 named partners** (CA Jigar M. Shah & CA Harsh S. Patel; 500+ clients, est. 2005); total staff **`UNKNOWN`** | **NO (total `UNKNOWN`)** |
-| **4** | **Taxomic** | `https://taxomic.com/#contact` | `contact.taxomic@gmail.com` / `+91 81978 54882` | **`UNKNOWN`** *(verified GST IMS compliance service on `taxomic.com`)* | **NO (`UNKNOWN`)** |
+| **1** | **ABMCO (A B Musani & Co.)** | `https://www.abmco.in/#contact` | `info@abmco.in` / `+91 97033 11757` | **Inconsistent:** About page lists `12` professionals; homepage/contact say `12+` (`FRN 016835S`) | **UNCONFIRMED (inconsistent wording)** |
+| **2** | **S U M K & Co.** | `https://www.sumkandco.com/#contact` | `kiranmayi@sumkandco.com` (`reachout@sumkandco.com`) / `+91 87222 11844` | `3` named founding partners; total staff **`UNKNOWN`** | **NO (`UNKNOWN`)** |
+| **3** | **Jigar Shah & Associates** | `https://jigarshahca.in/contact` | `jigarshahca@gmail.com` | `2` named partners (500+ clients, est. 2005); total staff **`UNKNOWN`** | **NO (`UNKNOWN`)** |
+| **4** | **Taxomic** | `https://taxomic.com/#contact` | `contact.taxomic@gmail.com` / `+91 81978 54882` | **`UNKNOWN`** *(GST IMS compliance verified on `taxomic.com`)* | **NO (`UNKNOWN`)** |
 | **5** | **Dayanand Shetty & Co.** | `https://cadshetty.co.in/contact` | `dshettyco@gmail.com` / `+91-9822018851` | **`UNKNOWN`** *(est. 1992, GST compliance & reconciliations)* | **NO (`UNKNOWN`)** |
 
-*Strict accounting summary of the 25-record pipeline: **`1`** confirmed 1–15 (`ABMCO`), **`2`** named-partner practices with total staff `UNKNOWN` (`S U M K & Co.`, `Jigar Shah & Associates`), **`17`** `UNKNOWN` headcount (not assumed ≤15), **`5`** mid-sized / larger-firm reserve (outside strict 1–15 segment). Total: **`25`** records.*
+### Exact 25-Record Bucket Reconciliation (`1 + 2 + 17 + 1 + 4 = 25`)
+- **`1`** — **Conflicting Published Team-Size Wording:** `ABMCO` (About: `12` vs. homepage/contact: `12+`; strict 1–15 unconfirmed).
+- **`2`** — **Named-Partner Practices, Total Headcount `UNKNOWN`:** `S U M K & Co.` (3 named partners), `Jigar Shah & Associates` (2 named partners, 500+ clients).
+- **`17`** — **Other `UNKNOWN` Headcount Records:** `Taxomic`, `Dayanand Shetty & Co.`, `Deo & Associates`, `Sobhanadri & Co.`, `CA Laxmikant and Associates`, `VAA and Company`, `K M Khanekar & Co.`, `Ehtesham & Co.`, `CA Firm Sudhakar`, `K.G. Maniyar & Co.`, `Radhakrishnan S & Co.`, `C.S. Hariharan & Co. LLP`, `V Ramaratnam & Company (VRCO)`, `Grover S & Company (GSCCA)`, `S. Daryani & Associates`, `CA Atul Mangal & Co.`, `CA Shyam Bhatia & Co.`.
+- **`1`** — **High Client-Volume / Headcount `UNKNOWN`:** `Pujara & Co.` (5,000+ clients; **not** classified mid-sized based on client count alone).
+- **`4`** — **Mid-Sized / Larger Reserve (Independent Scale Evidence):** `Prakash N & Associates` (30+ executives / 25 in 2025), `Sidhi & Associates` (13+ offices, 5,000+ clients — owner-flagged), `N D Savla & Associates` (70+ professionals, 15,000+ clients), `TaxKitab` (25+ finance professionals).
 
 ---
 
@@ -34,7 +39,7 @@
 
 | # | Business Name | Tier | Official Website / Contact Page URL | Public Email / Phone | Service Fit Evidence | Published Team Size | Source |
 |---|---|---|---|---|---|---|---|
-| 1 | **ABMCO (A B Musani & Co.)** | **Wave 1 (#1)** | `https://www.abmco.in/#contact` | `info@abmco.in` / `+91 97033 11757` | GST, bookkeeping, compliance | **12 published professionals** (2 CAs) | `abmco.in` |
+| 1 | **ABMCO (A B Musani & Co.)** | **Discovery (#1)** | `https://www.abmco.in/#contact` | `info@abmco.in` / `+91 97033 11757` | GST, bookkeeping, compliance | **Inconsistent:** About `12` vs. home/contact `12+` *(unconfirmed)* | `abmco.in` |
 | 2 | **S U M K & Co.** | **Wave 1 (#2)** | `https://www.sumkandco.com/#contact` | `kiranmayi@sumkandco.com`, `reachout@sumkandco.com` / `+91 87222 11844` | MSME accounting setup, GST | 3 named partners; total **`UNKNOWN`** | `sumkandco.com` |
 | 3 | **Jigar Shah & Associates** | **Wave 1 (#3)** | `https://jigarshahca.in/contact` | `jigarshahca@gmail.com` | Accounting, bookkeeping, GST (500+ clients) | 2 named partners; total **`UNKNOWN`** | `jigarshahca.in` |
 | 4 | **Taxomic** | **Wave 1 (#4)** | `https://taxomic.com/#contact` | `contact.taxomic@gmail.com` / `+91 81978 54882` | Monthly bookkeeping, **GST IMS** | **`UNKNOWN`** | `taxomic.com` |
@@ -58,7 +63,7 @@
 | 22 | **Sidhi & Associates** | **Larger-Firm Reserve** | `https://sidhiandassociates.com` | `siddhiandassociatess@gmail.com` / `+91 78892 57045` | Bookkeeping, GST, ITR | **13+ offices, 5,000+ clients** *(owner-flagged)* | `sidhiandassociates.com` |
 | 23 | **N D Savla & Associates** | **Larger-Firm Reserve** | `https://www.ndsavla.com/resource/Contact_Us.aspx` | `nainitsavla@savlagroup.in`, `clientdesk@savlagroup.in` / `+91 98218 32683` | Incorporation, GST, TDS | **70+ professionals, 15,000+ clients** | `ndsavla.com` |
 | 24 | **TaxKitab** | **Larger-Firm Reserve** | `https://taxkitab.com` | `info@taxkitab.com` | Bookkeeping, GST, payroll | **25+ finance professionals** | `taxkitab.com` |
-| 25 | **Pujara & Co.** | **Larger-Firm Reserve** | `https://pujaraandco.com` | `office@pujaraandco.com` | Bookkeeping, GST, Virtual CFO | Headcount `UNKNOWN` (**5,000+ clients** — mid-size) | `pujaraandco.com` |
+| 25 | **Pujara & Co.** | **High Client-Volume / Headcount `UNKNOWN`** | `https://pujaraandco.com` | `office@pujaraandco.com` | Bookkeeping, GST, Virtual CFO | **`UNKNOWN`** *(5,000+ clients — not labeled mid-sized)* | `pujaraandco.com` |
 
 *(Additional uncounted verified online alternative noted for future research: `Sagar Gore & Associates`, `https://casagargore.com`, `casagargore@gmail.com`, team size `UNKNOWN`.)*
 
@@ -75,7 +80,7 @@
   >
   > I'm building **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_abmco`) — a zero-login checklist link with a built-in **India GST & Monthly Bookkeeping Kit**, live email invites, WhatsApp share, and item-level Approve/Request Revision notes.
   >
-  > Free Starter beta allows **3 active packets (5 MB max file; no PIN lock, auto-reminders, or deposit tracking on Free; paid checkout disabled; synthetic test data only during beta)**. Would you be open to glancing at it and sharing honest feedback?
+  > Free Starter beta allows **3 active packets (5 MB max file; no PIN lock, scheduled auto-reminders, or automated payment verification; subscription billing disabled; synthetic test data only during beta)**. Would you be open to glancing at it and sharing honest feedback?
   >
   > Best,  
   > Subhasish  
@@ -90,7 +95,7 @@
   >
   > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_sumk`) to put each monthly checklist inside one password-free link (with an **India GST** template, item-level Approve/Request Revision notes, and live email or WhatsApp sharing).
   >
-  > Free Starter beta is **3 active packets, 5 MB max file, no credit card** (no PIN lock, auto-reminders, or deposit tracking on Free; **synthetic test data only** during beta). Would you be open to a quick test and blunt feedback?
+  > Free Starter beta is **3 active packets, 5 MB max file, no credit card** (no PIN lock, scheduled auto-reminders, or automated payment verification on Free; **synthetic test data only** during beta). Would you be open to a quick test and blunt feedback?
   >
   > Best,  
   > Subhasish  
@@ -105,7 +110,7 @@
   >
   > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_jigar`) — a single password-free checklist link with a built-in **India GST & Monthly Bookkeeping Kit**, live email invites, WhatsApp sharing, and Approve/Request Revision notes.
   >
-  > Free Starter beta covers **3 active packets (5 MB max file; no PIN lock, auto-reminders, or deposit tracking; paid checkout disabled; synthetic test data only during beta)**. Open to taking a quick look and telling me what's missing?
+  > Free Starter beta covers **3 active packets (5 MB max file; no PIN lock, scheduled auto-reminders, or automated payment verification; subscription billing disabled; synthetic test data only during beta)**. Open to taking a quick look and telling me what's missing?
   >
   > Best,  
   > Subhasish  
@@ -120,7 +125,7 @@
   >
   > I built **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_taxomic`): one password-free link per client with the **India GST & Monthly Bookkeeping Kit**, live email invites, WhatsApp share, and item-level Request Revision notes.
   >
-  > Free Starter beta covers **3 active packets (5 MB max file; no PIN lock, auto-reminders, or deposit tracking; paid checkout disabled; synthetic test data only for now)**. Open to testing a sample checklist and sharing what you'd change?
+  > Free Starter beta covers **3 active packets (5 MB max file; no PIN lock, scheduled auto-reminders, or automated payment verification; subscription billing disabled; synthetic test data only for now)**. Open to testing a sample checklist and sharing what you'd change?
   >
   > Best,  
   > Subhasish  
@@ -135,7 +140,7 @@
   >
   > **ChasePacket** (`https://chasepacket.onrender.com/for/bookkeepers?ref=beta_dshetty`) uses a single password-free phone link with an **India GST** checklist and one-tap Approve / Request Revision notes (no client account needed).
   >
-  > Free Starter beta includes **3 active packets (5 MB max file; no PIN lock, auto-reminders, or deposit tracking; synthetic test data only during beta)**. Happy to hear your honest take if you'd like to peek at it.
+  > Free Starter beta includes **3 active packets (5 MB max file; no PIN lock, scheduled auto-reminders, or automated payment verification; synthetic test data only during beta)**. Happy to hear your honest take if you'd like to peek at it.
   >
   > Best,  
   > Subhasish  
