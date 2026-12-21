@@ -265,3 +265,14 @@ test('Pre-outreach readiness v1.2.4: legal accuracy, India positioning, Free Sta
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Production copy consistency v1.2.7: /for/bookkeepers limits, no paid offer, synthetic notice before CTA', () => {
+  const bkHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'seo-bookkeepers.html'), 'utf8');
+  assert.doesNotMatch(bkHtml, /Zero Seasonal Lockouts|emergency upgrade|\$29\/mo|unlimited active client packets/i);
+  assert.match(bkHtml, /3 active packets/i);
+  assert.match(bkHtml, /5 MB/i);
+  assert.match(bkHtml, /planned and unavailable during beta/i);
+  const noticeIdx = bkHtml.search(/synthetic\/test data only/i);
+  const ctaIdx = bkHtml.indexOf('data-cta="bk_hero_start"');
+  assert.ok(noticeIdx > -1 && ctaIdx > -1 && noticeIdx < ctaIdx, 'Synthetic/test data notice must appear before bk_hero_start CTA');
+});

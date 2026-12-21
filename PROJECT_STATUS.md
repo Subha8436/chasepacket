@@ -1,7 +1,7 @@
 # Project Status — ChasePacket
 
 **Last Updated:** 2026-12-21  
-**Version:** `v1.2.6`  
+**Version:** `v1.2.7`  
 **Public URL:** `https://chasepacket.onrender.com/`  
 **Budget Spent:** ₹0
 
@@ -14,7 +14,7 @@
 - **External Payment Links (Implemented Manually):** Optional external `payment_url` + client-submitted `payment_reference` (unverified self-report — **ChasePacket does not process or independently verify payments**). Automated payment verification/reconciliation is planned only.
 - **Reminders:** Invite emails, revision notices, and manual nudges work on Free Starter (rate-limited). **Scheduled auto-reminders are unavailable on Free Starter beta.**
 - **Safeguards Live:** `10m` manual nudge cooldown (`429 REMINDER_COOLDOWN`), `15/15m` workspace burst cap, `MAX_CONSECUTIVE_FAILURES = 3`, `2m` revision dedupe, `MAX_REMINDERS_PER_RUN = 5` FIFO batch cap, `POST /api/packets/:id/rotate-token`, admin test card hidden when live.
-- **Feature Development:** **STOPPED** — `v1.2.6` is copy, documentation, and factual-accuracy only.
+- **Feature Development:** **STOPPED** — `v1.2.7` is public copy consistency, `/privacy` deployment verification, documentation, and regression tests only.
 
 ## 2. Verified Actual Acquisition Metrics (`2026-12-21`)
 - **25-Record Pipeline (`1 + 2 + 17 + 1 + 4 = 25`):** `1` conflicting published size (`ABMCO`: `12` vs `12+`), `2` named-partner / total `UNKNOWN` (`S U M K & Co.`, `Jigar Shah & Associates`), `17` other `UNKNOWN`, `1` high client-volume / headcount `UNKNOWN` (`Pujara & Co.`), `4` mid-sized / larger reserve (`Prakash N`, `Sidhi`, `N D Savla`, `TaxKitab`).

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.7] - 2026-12-21
+### Production Copy Consistency & `/privacy` Raw HTTP Verification (No New Features)
+- **`/for/bookkeepers` ([seo-bookkeepers.html](./public/seo-bookkeepers.html)):** Removed stale *"Zero Seasonal Lockouts"*, *"Tax season shouldn't force an emergency upgrade."*, and *"Solo ($29/mo) and up include unlimited active client packets."* card; replaced with accurate Free Starter beta limits (`3 active packets`, `5 MB maximum uploads`, higher-capacity paid tiers `planned and unavailable during beta`, zero paid prices shown as available). Added prominent **Beta Notice — Synthetic Data Only** banner immediately before the main registration CTA (`bk_hero_start`).
+- **`/privacy` live mismatch investigation:** Compared raw HTTP response (`https://chasepacket.onrender.com/privacy`) directly against `public/privacy.html` on `main`. Live server serves `cache-control: no-cache`, `cf-cache-status: DYNAMIC`, the full synthetic/test-data-only beta notice, and dynamic `SUPPORT_EMAIL` injection (`info@kiranabook.online`). No code, routing, or caching defect found in `public/privacy.html` or [server.js](./src/server.js).
+- **Regression tests ([ui.test.js](./tests/ui.test.js)):** Added `v1.2.7` test verifying `/for/bookkeepers` forbids stale lockout/`$29/mo` claims and places the synthetic/test-data-only warning before the hero CTA.
+
 ## [1.2.6] - 2026-12-21
 ### Final Factual Correction (Copy & Documentation Only — No New Features)
 - **Reminder wording:** Removed homepage claim of active scheduled reminders ([landing.html](./public/landing.html)); distinguished live invite/revision/manual-nudge emails from unavailable Free Beta scheduled auto-reminders; renamed Reminder Outbox to **Email & Nudge Audit Log** and disabled `#btn-run-reminders` on Free plans ([app.html](./public/app.html), [app.js](./public/app.js)).
